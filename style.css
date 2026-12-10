@@ -193,19 +193,12 @@ code {
 .stat-card {
     background: var(--surface);
     border: 1px solid var(--border);
-    border-top: 3px solid var(--primary);
     border-radius: var(--radius);
     padding: 1rem 1.25rem;
     box-shadow: var(--shadow);
     display: flex;
     flex-direction: column;
     gap: 0.25rem;
-    transition: transform 0.15s ease, box-shadow 0.15s ease;
-}
-
-.stat-card:hover {
-    transform: translateY(-1px);
-    box-shadow: 0 4px 14px rgba(31, 26, 28, 0.08);
 }
 
 .stat-label {
@@ -222,10 +215,6 @@ code {
     color: var(--text);
 }
 
-.stat-value-compact {
-    font-size: 1.25rem;
-}
-
 /* Cards */
 .card {
     background: var(--surface);
@@ -233,10 +222,6 @@ code {
     border-radius: var(--radius);
     padding: 1.5rem;
     box-shadow: var(--shadow);
-}
-
-.card-spaced {
-    margin-bottom: 1.5rem;
 }
 
 .card-medium {
@@ -543,7 +528,7 @@ tbody tr:last-child td {
 .badge-graduated {
     background: var(--primary-soft);
     color: var(--primary);
-    border-color: #f3c6ce;
+    border-color: #bfdbfe;
 }
 
 .badge-action {
