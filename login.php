@@ -87,8 +87,8 @@ render_header('Sign In', 'login');
 <section class="card card-narrow">
     <div class="card-header">
         <div>
-            <h1>Registrar Sign In</h1>
-            <p class="subtitle">Authenticate to register, edit, or remove student records.</p>
+            <h1>Sign In</h1>
+            <p class="subtitle">For students and registrar staff. Use your portal username and password.</p>
         </div>
     </div>
 
@@ -128,9 +128,6 @@ render_header('Sign In', 'login');
 
     <p class="helper-note">
         New student applicant? <a href="register_account.php">Create a student account</a>
-    </p>
-    <p class="helper-note">
-        Default seeded staff account: <code>admin</code> / <code>admin123</code> (change after setup).
     </p>
 </section>
 
