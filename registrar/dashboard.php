@@ -90,7 +90,7 @@ render_header('Registrar Dashboard', 'registrar_dashboard');
     </article>
 </section>
 
-<section class="card" style="margin-bottom:1.5rem;">
+<section class="card card-spaced">
     <div class="card-header">
         <div>
             <h1>Recent Applications Queue</h1>

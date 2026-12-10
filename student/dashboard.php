@@ -54,13 +54,13 @@ render_header('Student Dashboard', 'student_dashboard');
     </article>
     <article class="stat-card">
         <span class="stat-label">Official Student No.</span>
-        <strong class="stat-value" style="font-size:1.25rem;">
+        <strong class="stat-value stat-value-compact">
             <?= $officialStudent ? e($officialStudent['student_no'] ?? 'Assigned') : 'Pending Approval' ?>
         </strong>
     </article>
     <article class="stat-card">
         <span class="stat-label">Enrollment Status</span>
-        <strong class="stat-value" style="font-size:1.25rem;">
+        <strong class="stat-value stat-value-compact">
             <?= $officialStudent ? e($officialStudent['status']) : 'Not Yet Enrolled' ?>
         </strong>
     </article>
@@ -71,7 +71,7 @@ render_header('Student Dashboard', 'student_dashboard');
 </section>
 
 <?php if ($officialStudent): ?>
-    <section class="card" style="margin-bottom:1.5rem;">
+    <section class="card card-spaced">
         <div class="card-header">
             <div>
                 <h2>Official WMSU Student Record</h2>
