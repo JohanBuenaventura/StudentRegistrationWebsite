@@ -158,7 +158,7 @@ render_header('Student Directory', 'students');
                                         method="POST"
                                         action="delete_student.php"
                                         class="inline-form"
-                                        onsubmit="return confirm('Delete <?= e($student['full_name']) ?>? This cannot be undone.');"
+                                        data-confirm="Delete <?= e($student['full_name']) ?>? This cannot be undone."
                                     >
                                         <input type="hidden" name="csrf_token" value="<?= e(csrf_token()) ?>">
                                         <input type="hidden" name="id" value="<?= (int)$student['id'] ?>">

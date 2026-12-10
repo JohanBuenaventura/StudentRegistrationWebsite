@@ -31,6 +31,7 @@ function render_header(string $pageTitle, string $activeNav = ''): void
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title><?= e($pageTitle) ?> — WMSU Office of the University Registrar</title>
     <link rel="stylesheet" href="<?= e($base) ?>style.css">
+    <script src="<?= e($base) ?>ui.js" defer></script>
 </head>
 <body>
     <header class="topbar">

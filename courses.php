@@ -317,7 +317,7 @@ render_header('Courses', 'courses');
                                         method="POST"
                                         action="courses.php"
                                         class="inline-form"
-                                        onsubmit="return confirm('Delete course <?= e($course['code']) ?>?');"
+                                        data-confirm="Delete course <?= e($course['code']) ?>?"
                                     >
                                         <input type="hidden" name="csrf_token" value="<?= e(csrf_token()) ?>">
                                         <input type="hidden" name="action" value="delete">
