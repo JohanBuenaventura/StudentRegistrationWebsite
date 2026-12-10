@@ -1,0 +1,103 @@
+# For the Backend Developer
+
+This file is kept by the frontend side of the WMSU Registrar Portal (branch `payo's`). It tells you:
+
+1. **Commit log**: every frontend commit, newest first, and whether you need to do anything about it.
+2. **Backend issues found**: problems we spotted in the backend code or the server setup while working on the pages. The frontend side has not changed any of them.
+3. **Coming soon**: planned frontend work that will need your help.
+
+**How it is kept:** after every frontend change, a row is added to the commit log. The update to this file is committed on its own, always with the commit Summary `chanches`.
+
+---
+
+## The rules we work by
+
+The frontend side only touches what the user sees:
+
+- `style.css`, page markup inside the PHP templates, `includes/layout.php` (markup only) and `ui.js`.
+
+The frontend side **never** touches:
+
+- SQL queries, PDO code, PHP business logic, sessions/login logic, CSRF handling
+- form field `name` attributes, POST handlers, page routes
+- `db_config.php`, `schema.sql`, `dummy.sql`, `migrations/*`
+
+If a page needs new data, a new rule or a new route, it is written down here for you instead.
+
+### Two rules that keep the pages safe
+
+1. **Print user data with `e()` only, and never inside inline JavaScript.** `onclick="..."` and `onsubmit="..."` are no longer used anywhere. `e()` turns `'` into `&#039;`, but the browser turns it back into `'` before running inline code. Names like *D'Souza* used to break that code, and a crafted name could run its own script.
+2. **To ask "Are you sure?" before a form is sent, add a `data-confirm` attribute.** `ui.js` shows the question and stops the form on Cancel.
+
+```php
+<!-- whole form -->
+<form method="POST" action="delete_student.php" data-confirm="Delete <?= e($student['full_name']) ?>? This cannot be undone.">
+
+<!-- one button inside a form that has several buttons -->
+<button type="submit" name="decision" value="reject" data-confirm="Reject this application?">Reject</button>
+```
+
+The question is only a convenience. The server must still check the role and the CSRF token, as it does today.
+
+### Deploying to the WSL web server
+
+- **Do not run `sync-to-wsl.ps1` as it is.** It copies every file, `db_config.php` included, and the Windows and WSL copies of `db_config.php` point to different database hosts. Copy only the files you changed, or use this, which leaves out `db_config.php`, the SQL files and every `.md` file:
+
+```powershell
+robocopy . "\\wsl.localhost\Ubuntu\var\www\html" /E /XD .git .agents .claude archive migrations /XF sync-to-wsl.ps1 db_config.php schema.sql dummy.sql *.md /NFL /NDL /NJH /NJS
+```
+
+- `ui.js` must sit next to `style.css` in the web root. `includes/layout.php` loads it on every page. If it is missing, the pages still work, but the "Are you sure?" questions do not appear.
+- Never copy this file to the web root: it lists weak spots. See issue B2.
+
+---
+
+## Commit log
+
+Newest first. One row per frontend commit on `payo's`. (Later `chanches` commits that only update this file do not get a row.)
+
+| Commit | Summary | Files | What changed | What you need to do |
+|---|---|---|---|---|
+| *(this file)* | chanches | `ForBackendDev.md` | Added this notes file. | Read it. Check it again after each frontend change. |
+| `5130f7b` | Hide default password hint | `login.php` | Removed the line that showed the starter admin username and password. The heading is now "Sign In", with a line for students and staff (it said "Registrar Sign In"). | The starter admin password is still in `schema.sql` and `README.md`, and both can be downloaded from the live site (B2). Make sure the live admin account no longer uses it. Staff have no way to change their own password (B8). |
+| `ae47571` | Undo card style cleanup | `style.css`, `student/dashboard.php`, `registrar/dashboard.php` | Dashboard cards went back to how they looked before `db02fe2`: inline spacing again, no red top line, light-blue edge on the Graduated tag. | Nothing. |
+| `963f2ff` | Fix delete warning popups | `ui.js` (new), `includes/layout.php`, `view_students.php`, `courses.php`, `registrar/review_application.php` | The "Are you sure?" questions moved from inline `onsubmit`/`onclick` code to `data-confirm` attributes, read by the new `ui.js`. Names with apostrophes no longer skip the delete question, and a script-injection hole is closed. | Deploy `ui.js` together with `layout.php`. For any new risky form, use `data-confirm` (see "Two rules" above), never inline JavaScript. |
+
+---
+
+## Backend issues found
+
+Found while reading the code for frontend work and checked against the code and the WSL server settings. Nothing here has been changed by the frontend side. Most important first.
+
+| # | Issue | Where | Why it matters | Suggested fix |
+|---|---|---|---|---|
+| B1 | **Uploads over 2 MB fail, but the site promises 5 MB.** | WSL `/etc/php/8.5/apache2/php.ini`: `upload_max_filesize = 2M`, `post_max_size = 8M`. App limit: `max_document_bytes()` = 5 MB in `includes/documents_helper.php`. | A 3 MB scan of a birth certificate is refused with "File exceeds the maximum allowed upload size." | Set `upload_max_filesize = 5M` (or more) and keep `post_max_size` above it, then restart Apache. Keep both in step with `max_document_bytes()`. |
+| B2 | **Anyone can download the notes and SQL files from the live site.** | `/var/www/html` holds `README.md`, `schema.sql`, the other `.md` files, `migrations/`, `archive/` and `.agents/`. `http://<server>/schema.sql` and `/README.md` answer `200`. | They show the database layout and the starter admin password. | Remove them from the web root, or block them in Apache (deny `*.md`, `*.sql`, `migrations/`, `archive/`, `.agents/`). Deploy with the command above, which leaves them out. |
+| B3 | **Most application fields have no length check.** | `student/apply.php` checks only `full_name`, `email`, school year, year level, GWA and course. | In MariaDB strict mode, a too-long contact number, address, guardian or school field makes the whole save fail with the vague "Unable to save application". | Check lengths before saving: `contact_no` 30, `address` 255, `student_no` 30, guardian name 100 / relationship 50 / contact 30 / address 255, school name 150, last grade 50, track 120, year graduated 10. |
+| B4 | **Registration can never be closed.** | `school_years.registration_open` is only written when a term is added; no code reads it. Students can also type any school year in `apply.php`. | Students can apply all year, for any term. | Block new submissions when the active term has `registration_open = 0`, and lock school year and semester to the active term. Add an open/close switch in `admin/settings.php`. |
+| B5 | **Students can create any number of applications.** | `student/apply.php` makes a new application whenever no `id` is given. | Duplicate applications for the same term pile up in the registrar queue. | Allow one open application per student per term, or warn the registrar about duplicates. |
+| B6 | **An application can be approved with unchecked documents.** | The approve branch in `registrar/review_application.php` never looks at `documents`. | Students can be enrolled with missing or rejected papers. | Before approving, require every required document for the student's classification to be "Verified", or show a clear warning. |
+| B7 | **"Rejected" is not final.** | The decision panel and handler only block Draft and Approved. | A rejected application can be moved again, even approved. The student cannot edit it either. | Decide the rule. If Rejected is final, block decisions on it too. |
+| B8 | **No way to change or reset passwords for staff, and no "forgot password" for anyone.** | `admin/users.php` only creates accounts and turns them on or off. `student/profile.php` is for students only. | A forgotten staff password can only be fixed directly in the database. | Add "change my password" for staff, "reset password" for admins, and later an email reset link. |
+| B9 | **The sign-in lock can be skipped.** | `login.php` keeps the failed-try count (5 tries, then 60 seconds) in the session. | Clearing cookies resets the limit. | Count failed tries per username (and/or IP) in the database. |
+| B10 | **Sessions end after about 24 minutes of no activity.** | `session.gc_maxlifetime = 1440` in the WSL `php.ini`. | A student filling the long form slowly gets "Invalid session token" on submit and loses what they typed. | Make sessions last longer for signed-in users, or add a keep-alive. The frontend will add an "unsaved changes" warning (roadmap Task 16). |
+| B11 | **Long remarks are cut off.** | `registrar_remarks` is `TEXT`, but notification messages and history remarks are cut to 255 characters with `substr()`. `substr()` can also split a letter like "ñ" in half. | Students see half a sentence in their notifications. | Keep notification text short ("See your application for details") and show the full remark on the tracking page, which already does. Use `mb_substr()`. |
+| B12 | **Students cannot remove or replace a document.** | `student/requirements.php` only adds files; nothing deletes from `documents`. | Rejected files stay on the list next to the new one. | Let students delete their own documents while they are "Pending" or "Rejected". |
+| B13 | **"Sex" starts as "Male".** | `$formData['sex']` default in `student/apply.php`. | Students who skip the field are saved as Male. | Default to empty, so nothing is pre-selected. The frontend can then add a "Select…" option. |
+| B14 | **Staff get no notifications.** | Notifications are only created for the student (`apply.php`, `review_application.php`), and `includes/layout.php` counts unread ones for students only. | Registrars must keep checking the dashboard for new submissions. | Notify staff when an application is submitted or resubmitted. |
+| B15 | **Signing out works from a plain link.** | `logout.php` signs out on any visit, with no CSRF token. | Any page can sign a user out by loading that address, for example in an image tag. Low risk, but annoying mid-form. | Sign out through a POST form with the CSRF token. Tell the frontend side and the "Sign Out" button will be switched to a small form. |
+
+---
+
+## Coming soon (frontend work that needs you)
+
+From the frontend roadmap. Not done yet. Each one moves to the commit log when it is done.
+
+| Roadmap task | What the frontend will do | What it needs from you |
+|---|---|---|
+| 7. Clearer status labels | A different color for each application status. | The status-to-color list is `app_status_badge_class()` in `includes/auth.php`. It only returns CSS class names. The frontend will ask before editing it, or you can change it. |
+| 13. Point to missing details | Mark "needed to submit" fields and jump to the first empty one. | The same rules as `$validationRules` in `student/apply.php`. If you change those rules, tell the frontend side. |
+| 14. Smarter typing in forms | Add `maxlength` limits that match the database column sizes. | Add the matching server checks (B3) and keep the columns in step. |
+| 16. Warn before losing changes | Ask before leaving a half-filled form. | Longer sessions (B10), so the form is still accepted when it is finally sent. |
+| 19. Drag and drop uploads | Check file type (PDF, JPG, PNG) and size (5 MB) before upload. | Fix B1 first, or the page will accept files the server then refuses. |
+| 26. Quick status filter buttons | One-click status filters on the applications queue. | A count on each button would need a count-per-status query. Without it, the buttons ship without counts. |
