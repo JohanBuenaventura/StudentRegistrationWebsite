@@ -92,7 +92,7 @@ render_header('Student Dashboard', 'student_dashboard');
             <p class="subtitle">Start a new registration application, resume a draft, or check registrar remarks.</p>
         </div>
         <div class="header-actions">
-            <a href="apply.php" class="btn btn-primary btn-sm">+ New Registration</a>
+            <a href="apply.php" class="btn btn-primary btn-sm" data-new-application>+ New Registration</a>
             <a href="requirements.php" class="btn btn-secondary btn-sm">Upload Requirements</a>
             <a href="profile.php" class="btn btn-secondary btn-sm">My Profile</a>
         </div>
@@ -125,7 +125,7 @@ render_header('Student Dashboard', 'student_dashboard');
                             : 'Not selected';
                         $canEdit = in_array($app['status'], ['Draft', 'Requires Correction'], true);
                         ?>
-                        <tr>
+                        <tr data-app-ref="<?= e($app['reference_no']) ?>" data-app-status="<?= e($app['status']) ?>">
                             <td><code><?= e($app['reference_no']) ?></code></td>
                             <td><?= e($app['classification']) ?></td>
                             <td><?= e($programLabel) ?></td>
@@ -137,9 +137,9 @@ render_header('Student Dashboard', 'student_dashboard');
                             </td>
                             <td><?= $app['registrar_remarks'] ? e($app['registrar_remarks']) : '<span class="text-muted-link">None</span>' ?></td>
                             <td class="actions-cell">
-                                <a href="track.php?id=<?= (int)$app['id'] ?>" class="btn btn-secondary btn-sm">Track</a>
+                                <a href="track.php?id=<?= (int)$app['id'] ?>" class="btn btn-secondary btn-sm" data-app-track>Track</a>
                                 <?php if ($canEdit): ?>
-                                    <a href="apply.php?id=<?= (int)$app['id'] ?>" class="btn btn-edit btn-sm">
+                                    <a href="apply.php?id=<?= (int)$app['id'] ?>" class="btn btn-edit btn-sm" data-app-edit>
                                         <?= $app['status'] === 'Draft' ? 'Continue Draft' : 'Revise' ?>
                                     </a>
                                 <?php endif; ?>

@@ -133,6 +133,118 @@
         consent.removeAttribute('aria-invalid');
     });
 
+    /*
+     * A small pop-up window with a title, a sentence and buttons.
+     * Each action: { label, kind: 'primary'|'secondary'|'danger', href (a link) or onClick (a button) }.
+     * An action with neither just closes the window. Text is set with textContent (never HTML).
+     */
+    function openChoiceDialog(options) {
+        var dialog = document.createElement('dialog');
+        dialog.className = 'ui-dialog';
+        dialog.setAttribute('aria-labelledby', 'ui-dialog-title');
+        dialog.setAttribute('aria-describedby', 'ui-dialog-text');
+        var title = document.createElement('h2');
+        title.id = 'ui-dialog-title';
+        title.textContent = options.title;
+        var text = document.createElement('p');
+        text.id = 'ui-dialog-text';
+        text.textContent = options.text;
+        var actions = document.createElement('div');
+        actions.className = 'ui-dialog-actions';
+
+        var close = function () {
+            if (dialog.open && typeof dialog.close === 'function') {
+                dialog.close();
+            }
+            dialog.remove();
+        };
+        var focusTarget = null;
+        options.actions.forEach(function (action) {
+            var control;
+            if (action.href) {
+                control = document.createElement('a');
+                control.href = action.href;
+            } else {
+                control = document.createElement('button');
+                control.type = 'button';
+                control.addEventListener('click', function () {
+                    close();
+                    if (action.onClick) {
+                        action.onClick();
+                    }
+                });
+            }
+            control.className = 'btn btn-' + (action.kind || 'secondary');
+            control.textContent = action.label;
+            actions.appendChild(control);
+            if (action.kind === 'primary') {
+                focusTarget = control;
+            }
+        });
+
+        dialog.appendChild(title);
+        dialog.appendChild(text);
+        dialog.appendChild(actions);
+        dialog.addEventListener('close', function () { dialog.remove(); });
+        document.body.appendChild(dialog);
+        if (typeof dialog.showModal === 'function') {
+            dialog.showModal();
+        } else {
+            dialog.setAttribute('open', '');
+        }
+        if (focusTarget) {
+            focusTarget.focus();
+        }
+    }
+
+    /*
+     * Student dashboard: "+ New Registration" first points to an application that is still open
+     * (anything but Approved or Rejected), so students do not pile up duplicates by mistake.
+     * Reads the rows of the applications table (data-app-ref, data-app-status, data-app-edit/-track links).
+     */
+    document.addEventListener('click', function (event) {
+        if (!(event.target instanceof Element) || event.button !== 0
+            || event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) {
+            return;
+        }
+        var newLink = event.target.closest('a[data-new-application]');
+        if (!newLink) {
+            return;
+        }
+        var openRow = null;
+        document.querySelectorAll('tr[data-app-status]').forEach(function (row) {
+            var status = row.getAttribute('data-app-status');
+            if (status === 'Approved' || status === 'Rejected') {
+                return;
+            }
+            // Prefer an application the student can still edit.
+            if (!openRow || (!openRow.querySelector('[data-app-edit]') && row.querySelector('[data-app-edit]'))) {
+                openRow = row;
+            }
+        });
+        if (!openRow) {
+            return;
+        }
+        event.preventDefault();
+        var ref = openRow.getAttribute('data-app-ref');
+        var status = openRow.getAttribute('data-app-status');
+        var editLink = openRow.querySelector('[data-app-edit]');
+        var trackLink = openRow.querySelector('[data-app-track]');
+        var goTo = editLink || trackLink;
+        openChoiceDialog({
+            title: 'You already have an application',
+            text: 'Your application ' + ref + ' is "' + status + '". '
+                + (editLink
+                    ? 'You can continue it instead of starting a new one.'
+                    : 'The registrar is still working on it, so a new one is usually not needed.'),
+            actions: [
+                { label: 'Cancel' },
+                { label: 'Start a new one anyway', href: newLink.href },
+                goTo ? { label: editLink ? editLink.textContent.trim() : 'View it', kind: 'primary', href: goTo.href } : null
+            ].filter(Boolean)
+        });
+    });
+
     // Reports: a small bar and a share (%) next to each number in tables marked data-bars.
     // The numbers come from the table itself; the last cell of each row holds the count.
     document.querySelectorAll('table[data-bars]').forEach(function (table) {
