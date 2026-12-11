@@ -173,4 +173,94 @@
      * DEMO FEATURES
      * Each feature below is one self-contained block.
      * ================================================================ */
+
+    /* ---------------------------------------------------------------
+     * DEMO: "Remove" an uploaded document (student/requirements.php)
+     * Real version needs: a POST that deletes the student's own Pending or
+     * Rejected document (row + file). See ForBackendDev.md B12.
+     * Demo: only hides the row in this browser. The registrar still sees it.
+     * --------------------------------------------------------------- */
+    if (Demo.role === 'student' && Demo.onPage('/student/requirements.php')) {
+        var removedDocs = Demo.get('removed-docs', []);
+        var docRows = [];
+
+        document.querySelectorAll('tbody tr').forEach(function (row) {
+            var link = row.querySelector('a[href*="download_document.php?id="]');
+            var badge = row.querySelector('.badge');
+            var actions = row.querySelector('.actions-cell');
+            if (!link || !badge || !actions) {
+                return;
+            }
+            var match = /[?&]id=(\d+)/.exec(link.getAttribute('href'));
+            var status = badge.textContent.trim();
+            if (!match || (status !== 'Pending' && status !== 'Rejected')) {
+                return;
+            }
+            var docId = match[1];
+            var docName = row.cells[0] ? row.cells[0].textContent.trim() : 'this document';
+            docRows.push({ id: docId, row: row });
+
+            actions.appendChild(Demo.el('button', {
+                type: 'button',
+                className: 'btn btn-danger btn-sm',
+                onclick: function () {
+                    Demo.dialog('Remove this file?', [
+                        Demo.el('p', {}, ['"' + docName + '" will be removed from your list.']),
+                        Demo.el('p', { className: 'demo-note' }, ['Demo only: the file is just hidden in this browser. The registrar still sees it until the real feature is built.'])
+                    ], [
+                        { label: 'Cancel' },
+                        {
+                            label: 'Remove',
+                            primary: true,
+                            onClick: function (close) {
+                                removedDocs.push(docId);
+                                Demo.set('removed-docs', removedDocs);
+                                close();
+                                applyRemoved();
+                                Demo.toast('"' + docName + '" removed from your list.');
+                            }
+                        }
+                    ]);
+                }
+            }, ['Remove']));
+            actions.appendChild(Demo.tag());
+        });
+
+        var hiddenNote = Demo.el('p', { className: 'demo-note demo-removed-note', hidden: 'hidden' });
+        var applyRemoved = function () {
+            var hiddenCount = 0;
+            docRows.forEach(function (item) {
+                var isRemoved = removedDocs.indexOf(item.id) !== -1;
+                item.row.hidden = isRemoved;
+                if (isRemoved) {
+                    hiddenCount += 1;
+                }
+            });
+            hiddenNote.textContent = '';
+            hiddenNote.hidden = hiddenCount === 0;
+            if (hiddenCount > 0) {
+                hiddenNote.appendChild(Demo.tag());
+                hiddenNote.appendChild(document.createTextNode(' ' + hiddenCount + ' removed file' + (hiddenCount === 1 ? '' : 's') + ' hidden. '));
+                hiddenNote.appendChild(Demo.el('button', {
+                    type: 'button',
+                    className: 'demo-link-button',
+                    onclick: function () {
+                        removedDocs = removedDocs.filter(function (id) {
+                            return !docRows.some(function (item) { return item.id === id; });
+                        });
+                        Demo.set('removed-docs', removedDocs);
+                        applyRemoved();
+                        Demo.toast('Removed files are shown again.');
+                    }
+                }, ['Undo']));
+            }
+        };
+        if (docRows.length > 0) {
+            var docTable = docRows[0].row.closest('.table-responsive');
+            if (docTable) {
+                docTable.parentNode.insertBefore(hiddenNote, docTable);
+            }
+            applyRemoved();
+        }
+    }
 })();

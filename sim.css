@@ -154,6 +154,22 @@
     color: var(--text-muted);
 }
 
+/* A button that looks like a link (e.g. "Undo") */
+.demo-link-button {
+    padding: 0;
+    border: 0;
+    background: none;
+    color: var(--primary);
+    font: inherit;
+    font-weight: 600;
+    text-decoration: underline;
+    cursor: pointer;
+}
+
+.demo-removed-note {
+    margin: 0 0 0.75rem;
+}
+
 @media print {
     .demo-bar,
     .demo-toasts,
