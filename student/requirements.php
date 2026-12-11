@@ -186,6 +186,9 @@ render_header('My Requirements', 'student_requirements');
                                 <td class="actions-cell">
                                     <a href="../download_document.php?id=<?= (int)$doc['id'] ?>&amp;mode=preview" target="_blank" class="btn btn-secondary btn-sm">Preview</a>
                                     <a href="../download_document.php?id=<?= (int)$doc['id'] ?>" class="btn btn-edit btn-sm">Download</a>
+                                    <?php if (!in_array($selectedApp['status'], ['Approved', 'Rejected'], true) && $doc['requirement_id'] !== null && $doc['verification_status'] !== 'Verified'): ?>
+                                        <button type="button" class="btn btn-secondary btn-sm" data-replace-req="<?= (int)$doc['requirement_id'] ?>" data-replace-name="<?= e($doc['requirement_name'] ?? '') ?>">Replace</button>
+                                    <?php endif; ?>
                                 </td>
                             </tr>
                         <?php endforeach; ?>

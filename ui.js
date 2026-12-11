@@ -287,6 +287,41 @@
         }
     }
 
+    /*
+     * Requirements page: "Replace" on a pending or rejected document fills in the upload form
+     * (same requirement type) and moves to the file field. The upload itself is the normal one.
+     */
+    document.addEventListener('click', function (event) {
+        if (!(event.target instanceof Element)) {
+            return;
+        }
+        var replaceButton = event.target.closest('[data-replace-req]');
+        var typeSelect = document.getElementById('requirement_id');
+        var fileInput = document.getElementById('document_file');
+        if (!replaceButton || !typeSelect || !fileInput) {
+            return;
+        }
+        var reqId = replaceButton.getAttribute('data-replace-req');
+        var reqName = replaceButton.getAttribute('data-replace-name') || 'this requirement';
+        typeSelect.value = reqId;
+        var note = document.getElementById('replace-note');
+        if (!note) {
+            note = document.createElement('p');
+            note.id = 'replace-note';
+            note.className = 'form-note form-full';
+            note.setAttribute('role', 'status');
+            var actionsRow = fileInput.form ? fileInput.form.querySelector('.form-actions') : null;
+            if (actionsRow) {
+                actionsRow.parentNode.insertBefore(note, actionsRow);
+            }
+        }
+        note.textContent = typeSelect.value === reqId
+            ? 'Replacing "' + reqName + '". Choose the new file, then press Upload Requirement. The old file stays on the list so the registrar can compare.'
+            : 'This requirement is no longer in the list. Pick the right type above, then upload the new file.';
+        fileInput.scrollIntoView({ block: 'center' });
+        fileInput.focus();
+    });
+
     // Tracking page: "Print Certificate" prints only the Certificate of Registration (see .print-cor in style.css).
     document.addEventListener('click', function (event) {
         if (!(event.target instanceof Element) || !event.target.closest('[data-print-cor]')) {
