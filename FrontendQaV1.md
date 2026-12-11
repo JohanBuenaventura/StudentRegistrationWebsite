@@ -274,6 +274,21 @@ Use the **same browser** for the admin and student steps.
 | ST-03 | Student | Dashboard and Track (with a history). | The same colors as on the Help page, also in the history list. | Look | | |
 | ST-04 | Anyone | Print a page with a status badge. | Badges still readable in black and white (text is printed). | Look | | |
 
+## 22. Missing details in the registration form
+
+| ID | Who | Steps | Expected | Type | Desktop | Phone |
+|---|---|---|---|---|---|---|
+| MD-01 | Student | New Registration. | A line under the step tabs explains `*` and "Needed to submit". Date of Birth, Contact Number, Address, Student Number, the three guardian fields and Previous School Name have a small "Needed to submit" tag. | Look | | |
+| MD-02 | Student | Leave them empty → **Save Draft**. | The draft saves (nothing listed). | Real | | |
+| MD-03 | Student | Empty form (but name and email filled) → go to step 6 → **Submit Application**. | Not sent. A red list "Before you submit, please fill in these … things" at the top, with the step of each one. Step tabs with missing fields show a red dot. Step 1 opens with the cursor in Date of Birth. | Real | | |
+| MD-04 | Student | Press an item in the list (e.g. Course / Program). | That step opens and the cursor goes to that field. | Real | | |
+| MD-05 | Student | Fill the fields one by one. | The list gets shorter as you type. At the end: "Almost done: tick the privacy box…", then "All set…" (green) after ticking it. | Real | | |
+| MD-06 | Student | Classification = Returning, student number empty → **Submit Application**. | "Existing Student Number" is listed. Not listed for New or Transferee. | Real | | |
+| MD-07 | Student | Empty the Full Name → **Save Draft**. | Not sent. "Before you save, please fix this: Full Name". | Real | | |
+| MD-08 | Student | School Year = `2026` → **Save Draft**. | "School Year (check the format)" is listed. | Real | | |
+| MD-09 | Student | Everything filled and both boxes ticked → **Submit Application**. | Sent, accepted by the server. | Real | | |
+| MD-10 | Student | Phone width. | The list and tags fit, no sideways scrolling. | Look | | |
+
 ## Known limits of version 1
 
 - Demo data lives only in the browser where it was made. For example, an announcement "posted" by the admin only shows for a student signed in **in the same browser**.

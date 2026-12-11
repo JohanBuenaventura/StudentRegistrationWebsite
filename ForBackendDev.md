@@ -101,6 +101,7 @@ Newest first. One row per frontend commit on `payo's`. (Later `chanches` commits
 
 | Commit | Summary | Files | What changed | What you need to do |
 |---|---|---|---|---|
+| `df6089a` | Point to missing details | `student/apply.php`, `ui.js`, `style.css` | Fields the server needs for **Submit** now carry `data-submit-required`, printed only when the matching `$validationRules` switch is on (student number: `data-submit-required="classification=Returning"`). `school_year` got `pattern="\d{4}-\d{4}"` (same as the server). The "I confirm" box got `data-submit-label`. No `name` changed. In the browser: "Needed to submit" tags on labels, and on Save Draft / Submit a red list of what is missing (links that open the step), red dots on step tabs, cursor in the first empty field. `required` fields are checked for both buttons (the form keeps `novalidate`). | Nothing needed. The server still checks everything. If you add a submit rule in `apply.php`, add `data-submit-required` to its field (or a `$validationRules` switch, like the others). |
 | `45e35af` | Clearer status colors | `style.css`, `help.php`, `registrar/applications.php`, `registrar/dashboard.php`, `registrar/review_application.php`, `student/dashboard.php`, `student/track.php` | Every application status badge now also prints `data-status="<?= e(status) ?>"`. `style.css` gives each status its own look: Draft gray dashed, Submitted crimson, Under Review teal, Requires Correction yellow, Approved green, Rejected red. `includes/auth.php` was **not** changed. | Nothing needed. When you print a new application status badge, add the same `data-status` attribute. If you add a status, add its color in `style.css` ("Application status colors"). Later you can simplify `app_status_badge_class()`, since the colors now come from `data-status`. |
 | `642c8fc` | Demo announcements | `sim.js`, `sim.css` | Demo announcements: admin posts, students read. See "List of demo buttons". | Build the announcements table and pages, then remove the demo block. |
 | `db3dad2` | Demo registration period | `sim.js`, `sim.css` | Demo registration period settings and student banner. See "List of demo buttons". The demo pop-up messages now stay at 3 at most. | Build B4 with dates, then remove the demo block. |
@@ -195,7 +196,6 @@ From the frontend roadmap. Not done yet. Each one moves to the commit log when i
 
 | Roadmap task | What the frontend will do | What it needs from you |
 |---|---|---|
-| 13. Point to missing details | Mark "needed to submit" fields and jump to the first empty one. | The same rules as `$validationRules` in `student/apply.php`. If you change those rules, tell the frontend side. |
 | 14. Smarter typing in forms | Add `maxlength` limits that match the database column sizes. | Add the matching server checks (B3) and keep the columns in step. |
 | 16. Warn before losing changes | Ask before leaving a half-filled form. | Longer sessions (B10), so the form is still accepted when it is finally sent. |
 | 19. Drag and drop uploads | Check file type (PDF, JPG, PNG) and size (5 MB) before upload. | Fix B1 first, or the page will accept files the server then refuses. |
