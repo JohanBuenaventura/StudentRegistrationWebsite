@@ -329,6 +329,16 @@ Use the **same browser** for the admin and student steps.
 | DD-09 | Student | Choose a file with the button instead (and on a phone). | Same checks and messages. | Real | | |
 | DD-10 | Student | Press **Replace** on a document, then drop a file → Upload. | The requirement is selected and the new file uploads. | Real | | |
 
+## 26. Quick status filter
+
+| ID | Who | Steps | Expected | Type | Desktop | Phone |
+|---|---|---|---|---|---|---|
+| QF-01 | Registrar | Applications. | A row: All, Submitted, Under Review, Requires Correction, Approved, Rejected, Draft, each with a colored dot. "All" is highlighted. | Look | | |
+| QF-02 | Registrar | Press **Under Review**. | Only Under Review applications; that button is highlighted; the Status dropdown also shows Under Review. | Real | | |
+| QF-03 | Registrar | Search a name and pick a campus → **Filter**, then press **Approved**. | The search and campus stay; only approved ones are shown. | Real | | |
+| QF-04 | Registrar | Press **All**. | The status filter is removed; search and campus stay. | Real | | |
+| QF-05 | Registrar | Phone width. | The buttons wrap onto more lines, no sideways scrolling. | Look | | |
+
 ## Known limits of version 1
 
 - Demo data lives only in the browser where it was made. For example, an announcement "posted" by the admin only shows for a student signed in **in the same browser**.
