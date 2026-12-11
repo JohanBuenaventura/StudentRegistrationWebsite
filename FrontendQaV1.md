@@ -87,8 +87,20 @@ It is updated with every frontend change. The backend hand-off notes are in `For
 | DM-02 | Any | Use any demo button below, then click **Reset demo data** → **OK**. | The page reloads and every demo change is gone. Real records (students, applications, courses) are unchanged. | Demo | | |
 | DM-03 | Any | Click **Reset demo data** → **Cancel**. | Nothing is cleared. | Demo | | |
 | DM-04 | Any | Press `Ctrl`+`P` (print preview) on any page. | The demo bar and **DEMO** tags do not print. | Look | | — |
+| DM-05 | Any | Scroll to the very bottom of a long page (e.g. Help). | The demo bar sits below the footer text and hides nothing. | Look | | |
 
-## 7. Dashboards
+## 7. Help page
+
+| ID | Who | Steps | Expected | Type | Desktop | Phone |
+|---|---|---|---|---|---|---|
+| HP-01 | Signed out, Student, Registrar, Admin | Look at the menu. | Each one has a **Help** link at the end. On the Help page it is highlighted. | Look | | |
+| HP-02 | Any | Open Help, click each round button at the top (For students … Common problems). | The page jumps to that section. | Real | | |
+| HP-03 | Any | Look at "What each status means". | Six statuses, each with the same colored tag used on the dashboards. | Look | | |
+| HP-04 | Any | Click each question under "Common problems". | It opens to show the answer. Clicking again closes it. | Real | | |
+| HP-05 | Signed out | Click "Student Sign Up" in step 1. | The sign-up page opens. | Real | | |
+| HP-06 | Any | With the Kali VM **off**, open `help.php`. | The Help page still opens (other pages show "Database Connection Unavailable"). | Real | | |
+
+## 8. Dashboards
 
 | ID | Who | Steps | Expected | Type | Desktop | Phone |
 |---|---|---|---|---|---|---|
