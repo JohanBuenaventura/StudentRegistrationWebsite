@@ -265,6 +265,15 @@ Use the **same browser** for the admin and student steps.
 | AN-06 | Admin | **Delete** one → **OK**. | It is gone here and on the student dashboard. | Demo | | |
 | AN-07 | Student | No announcements posted. | No Announcements card. | Look | | |
 
+## 21. Status colors
+
+| ID | Who | Steps | Expected | Type | Desktop | Phone |
+|---|---|---|---|---|---|---|
+| ST-01 | Anyone | Help → "What each status means". | Six different looks: Draft gray with a dashed edge, Submitted crimson, Under Review teal, Requires Correction yellow, Approved green, Rejected red. | Look | | |
+| ST-02 | Registrar | Applications and Dashboard with Submitted and Under Review applications. | Submitted and Under Review are no longer the same color. | Look | | |
+| ST-03 | Student | Dashboard and Track (with a history). | The same colors as on the Help page, also in the history list. | Look | | |
+| ST-04 | Anyone | Print a page with a status badge. | Badges still readable in black and white (text is printed). | Look | | |
+
 ## Known limits of version 1
 
 - Demo data lives only in the browser where it was made. For example, an announcement "posted" by the admin only shows for a student signed in **in the same browser**.

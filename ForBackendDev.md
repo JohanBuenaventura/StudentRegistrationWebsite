@@ -101,6 +101,7 @@ Newest first. One row per frontend commit on `payo's`. (Later `chanches` commits
 
 | Commit | Summary | Files | What changed | What you need to do |
 |---|---|---|---|---|
+| `45e35af` | Clearer status colors | `style.css`, `help.php`, `registrar/applications.php`, `registrar/dashboard.php`, `registrar/review_application.php`, `student/dashboard.php`, `student/track.php` | Every application status badge now also prints `data-status="<?= e(status) ?>"`. `style.css` gives each status its own look: Draft gray dashed, Submitted crimson, Under Review teal, Requires Correction yellow, Approved green, Rejected red. `includes/auth.php` was **not** changed. | Nothing needed. When you print a new application status badge, add the same `data-status` attribute. If you add a status, add its color in `style.css` ("Application status colors"). Later you can simplify `app_status_badge_class()`, since the colors now come from `data-status`. |
 | `642c8fc` | Demo announcements | `sim.js`, `sim.css` | Demo announcements: admin posts, students read. See "List of demo buttons". | Build the announcements table and pages, then remove the demo block. |
 | `db3dad2` | Demo registration period | `sim.js`, `sim.css` | Demo registration period settings and student banner. See "List of demo buttons". The demo pop-up messages now stay at 3 at most. | Build B4 with dates, then remove the demo block. |
 | `3d389cc` | Demo claim applications | `sim.js`, `sim.css` | Demo **Claim** / **Release** on the queue and review page. See "List of demo buttons". | Build the claim columns and actions, then remove the demo block. |
@@ -194,7 +195,6 @@ From the frontend roadmap. Not done yet. Each one moves to the commit log when i
 
 | Roadmap task | What the frontend will do | What it needs from you |
 |---|---|---|
-| 7. Clearer status labels | A different color for each application status. | The status-to-color list is `app_status_badge_class()` in `includes/auth.php`. It only returns CSS class names. The frontend will ask before editing it, or you can change it. |
 | 13. Point to missing details | Mark "needed to submit" fields and jump to the first empty one. | The same rules as `$validationRules` in `student/apply.php`. If you change those rules, tell the frontend side. |
 | 14. Smarter typing in forms | Add `maxlength` limits that match the database column sizes. | Add the matching server checks (B3) and keep the columns in step. |
 | 16. Warn before losing changes | Ask before leaving a half-filled form. | Longer sessions (B10), so the form is still accepted when it is finally sent. |
