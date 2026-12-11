@@ -107,6 +107,16 @@ It is updated with every frontend change. The backend hand-off notes are in `For
 | DB-01 | Student | Open the Dashboard. | Four summary cards in a row (two rows or one column on a phone), without a red top line. "Official Student No." and "Enrollment Status" use smaller text. | Look | | |
 | DB-02 | Registrar | Open the Dashboard. | Seven summary cards, then "Recent Applications Queue" and "Recent Official Registrations", with space between the sections. | Look | | |
 
+## 9. Reports
+
+| ID | Who | Steps | Expected | Type | Desktop | Phone |
+|---|---|---|---|---|---|---|
+| RP-01 | Registrar | Open **Reports**. | Every row in the five tables has a crimson bar, the number, and a grey percent. The biggest number has the longest bar. | Look | | |
+| RP-02 | Registrar | Add up the percents in one table. | About 100% (rounding can make it 99% or 101%). A row with 0 shows an empty bar and 0%. | Look | | |
+| RP-03 | Registrar | Register one more student in a course, then reload Reports. | That course's number and bar grow. | Real | | |
+| RP-04 | Registrar | Phone width: open Reports. | Long program names wrap onto several lines. The tables do not scroll sideways. | Look | — | |
+| RP-05 | Registrar | Press **Print Report** and look at the preview. | The bars show in the printout. | Look | | — |
+
 ---
 
 ## Known limits of version 1
