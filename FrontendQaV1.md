@@ -67,7 +67,19 @@ It is updated with every frontend change. The backend hand-off notes are in `For
 | KB-03 | Any | Keep pressing `Tab` through the menu and buttons. | Each link or button shows a crimson outline when it is reached. Clicking with the mouse shows no outline. | Look | | — |
 | KB-04 | Any | With a screen reader (Windows: `Ctrl`+`Win`+`Enter` starts Narrator), move to the menu. | The highlighted menu link is read as "current page". | Real | | — |
 
-## 5. Dashboards
+## 5. Top menu
+
+| ID | Who | Steps | Expected | Type | Desktop | Phone |
+|---|---|---|---|---|---|---|
+| MN-01 | Admin | Desktop: open any page. | One header row: logo on the left, menu links in the middle (on one or two short lines), your name and "Sign Out" on the right. | Look | | — |
+| MN-02 | Any | Phone width: open any page. | Only the logo and a **Menu** button with three lines. The page does not scroll sideways. | Look | — | |
+| MN-03 | Admin | Phone width: tap **Menu**. | A list opens with all links (Dashboard … Settings), the current page highlighted, and your name with "Sign Out" at the bottom. The three lines turn into an X. | Real | — | |
+| MN-04 | Any | Phone width: open the menu, then tap **Menu** (X) again. | The list closes. | Real | — | |
+| MN-05 | Any | Phone width, with a keyboard: open the menu, press `Esc`. | The list closes and the Menu button is outlined. | Real | — | |
+| MN-06 | Any | Open the menu at phone width, then widen the window past 960 px. | The normal desktop header comes back, with no leftover open list. | Look | | |
+| MN-07 | Student | Phone width: open the menu. | The Notifications link still shows the red unread number. | Look | — | |
+
+## 6. Dashboards
 
 | ID | Who | Steps | Expected | Type | Desktop | Phone |
 |---|---|---|---|---|---|---|
