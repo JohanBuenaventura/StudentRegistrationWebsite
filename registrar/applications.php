@@ -71,6 +71,26 @@ render_header('Applications Queue', 'registrar_applications');
         <a href="dashboard.php" class="btn btn-secondary btn-sm">&larr; Dashboard</a>
     </div>
 
+    <?php
+    // Quick status filter: plain links that keep the other filters (search, course, campus).
+    $chipStatuses = array_values(array_intersect(['Submitted', 'Under Review', 'Requires Correction', 'Approved', 'Rejected', 'Draft'], $statuses));
+    $chipLink = static function (string $status) use ($search, $courseFilter, $campusFilter): string {
+        $query = array_filter(
+            ['q' => $search, 'status' => $status, 'course_id' => $courseFilter, 'campus' => $campusFilter],
+            static fn ($value) => $value !== ''
+        );
+        return 'applications.php' . ($query ? '?' . http_build_query($query) : '');
+    };
+    ?>
+    <nav class="status-chips" aria-label="Show applications by status">
+        <a href="<?= e($chipLink('')) ?>" class="status-chip<?= $statusFilter === '' ? ' is-active' : '' ?>"<?= $statusFilter === '' ? ' aria-current="true"' : '' ?>>All</a>
+        <?php foreach ($chipStatuses as $st): ?>
+            <a href="<?= e($chipLink($st)) ?>" class="status-chip<?= $st === $statusFilter ? ' is-active' : '' ?>"<?= $st === $statusFilter ? ' aria-current="true"' : '' ?>>
+                <span class="status-chip-dot" data-status="<?= e($st) ?>" aria-hidden="true"></span><?= e($st) ?>
+            </a>
+        <?php endforeach; ?>
+    </nav>
+
     <form method="GET" action="applications.php" class="filter-bar">
         <div class="filter-field filter-search">
             <label for="q" class="sr-only">Search applications</label>

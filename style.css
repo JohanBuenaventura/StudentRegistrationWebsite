@@ -1113,6 +1113,72 @@ tbody tr:last-child td {
     font-weight: 600;
 }
 
+/* Quick status filter on the applications queue (registrar/applications.php) */
+.status-chips {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.4rem;
+    margin: 0 0 1rem;
+}
+
+.status-chip {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.4rem;
+    padding: 0.35rem 0.8rem;
+    border: 1px solid var(--border);
+    border-radius: 999px;
+    background: var(--surface);
+    color: var(--text);
+    font-size: 0.84rem;
+    font-weight: 600;
+    text-decoration: none;
+    white-space: nowrap;
+}
+
+.status-chip:hover {
+    border-color: var(--primary);
+    color: var(--primary);
+}
+
+.status-chip.is-active {
+    border-color: var(--primary);
+    background: var(--primary);
+    color: #ffffff;
+}
+
+.status-chip-dot {
+    width: 0.55rem;
+    height: 0.55rem;
+    border-radius: 50%;
+    background: var(--text-muted);
+    box-shadow: 0 0 0 2px #ffffff;
+}
+
+.status-chip-dot[data-status="Draft"] {
+    background: #b9adb0;
+}
+
+.status-chip-dot[data-status="Submitted"] {
+    background: var(--primary);
+}
+
+.status-chip-dot[data-status="Under Review"] {
+    background: var(--edit);
+}
+
+.status-chip-dot[data-status="Requires Correction"] {
+    background: var(--warning-text);
+}
+
+.status-chip-dot[data-status="Approved"] {
+    background: var(--success-text);
+}
+
+.status-chip-dot[data-status="Rejected"] {
+    background: var(--danger);
+}
+
 /* Drag-and-drop upload area (ui.js, student/requirements.php) */
 .drop-zone {
     padding: 1rem;
