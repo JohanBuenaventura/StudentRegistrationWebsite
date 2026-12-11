@@ -50,7 +50,41 @@ robocopy . "\\wsl.localhost\Ubuntu\var\www\html" /E /XD .git .agents .claude arc
 ```
 
 - `ui.js` must sit next to `style.css` in the web root. `includes/layout.php` loads it on every page. If it is missing, the pages still work, but the "Are you sure?" questions do not appear.
+- `sim.js` and `sim.css` (the demo buttons, see below) also sit next to `style.css`.
 - Never copy this file to the web root: it lists weak spots. See issue B2.
+
+---
+
+## Demo (simulation) buttons: remove these when you build the backend
+
+We have no backend for the new features yet. So that the pages can still be clicked through and QA-tested (`FrontendQaV1.md`), some new buttons are **fake**:
+
+- They show a small dashed **DEMO** tag.
+- They save only in the tester's browser (`localStorage`, keys starting with `wmsu-demo:`). They never send a form, never call the server and never touch the database.
+- A "Demo buttons on · Reset demo data" bar sits in the bottom-left corner of every page. "Reset demo data" clears everything the demo saved.
+- Existing real buttons (Approve, Delete, Upload, …) are **not** faked. They work as before.
+
+**Everything fake lives in two files plus one block:**
+
+| Part | Where |
+|---|---|
+| All demo logic | `sim.js` (each feature is one marked block inside it) |
+| All demo styles | `sim.css` |
+| The loader | The block between `DEMO BUTTONS START` and `DEMO BUTTONS END` in `includes/layout.php` |
+
+`<body>` also has `data-role="student|registrar|admin"` (empty when signed out). `sim.js` uses it to know who is signed in. It is printed with `e()` and is harmless to keep.
+
+**How to remove the demo for one feature:** build the real version, delete that feature's block in `sim.js`, and remove its row below and its **Demo** rows in `FrontendQaV1.md`.
+
+**How to remove all demo buttons:** delete `sim.js` and `sim.css`, and delete the `DEMO BUTTONS` block in `includes/layout.php`. No other file depends on them.
+
+### List of demo buttons
+
+Each row is added as the feature is built.
+
+| Feature | Page(s) | What the demo does | What the real version needs |
+|---|---|---|---|
+| Demo helper (no button yet) | every page | Shows the "Demo buttons on · Reset demo data" bar. Gives the features a shared toast message, pop-up window and **Demo** tag. | Nothing. It goes away with `sim.js`. |
 
 ---
 
@@ -60,6 +94,7 @@ Newest first. One row per frontend commit on `payo's`. (Later `chanches` commits
 
 | Commit | Summary | Files | What changed | What you need to do |
 |---|---|---|---|---|
+| `b9b43c9` | Demo buttons helper | `sim.js` (new), `sim.css` (new), `includes/layout.php` | Added the removable demo layer (see "Demo (simulation) buttons" above). `layout.php` loads `sim.css` and `sim.js` inside a marked block, and `<body>` now carries `data-role`. | Deploy `sim.js` and `sim.css` with `layout.php`. Remove them when the real features exist. |
 | `87a391b` | Phone friendly menu | `includes/layout.php`, `style.css`, `ui.js` | The menu links and the signed-in user now sit inside `<div class="nav-panel" id="site-nav">`, with a new "Menu" button (`.nav-toggle`) before it. Under 960 px the links fold into that button. A one-line inline script in `<head>` adds the `js` class to `<html>` (static, no user data). On wide screens the links wrap onto two short lines instead of pushing the header to three rows. | When you add a menu link, put it inside `<nav class="nav-links">` (inside `#site-nav`) so it also shows in the phone menu. Keep the `js` script line. |
 | `838f6a3` | Easier keyboard navigation | `style.css`, `ui.js`, `includes/layout.php` | A "Skip to main content" link appears on the first Tab key press. `<main>` now has `id="main"` and `tabindex="-1"`. Links and buttons get a crimson outline when reached by keyboard. The active menu link gets `aria-current="page"`. | Keep `id="main"` on `<main>` and the `skip-link` as the first element in `<body>`. Keep the `active` class on the current menu link (it drives `aria-current`). |
 | `dd10566` | Match all form field styles | `style.css` | Date, phone, number, file and multi-line text fields now look like the other fields. Disabled buttons fade and show a "not allowed" cursor. Checkboxes are crimson. | Nothing. A new `<textarea>`, `type="tel"`, `type="number"` or `type="date"` field is styled automatically. |

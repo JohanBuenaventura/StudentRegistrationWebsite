@@ -79,7 +79,16 @@ It is updated with every frontend change. The backend hand-off notes are in `For
 | MN-06 | Any | Open the menu at phone width, then widen the window past 960 px. | The normal desktop header comes back, with no leftover open list. | Look | | |
 | MN-07 | Student | Phone width: open the menu. | The Notifications link still shows the red unread number. | Look | — | |
 
-## 6. Dashboards
+## 6. Demo buttons (general)
+
+| ID | Who | Steps | Expected | Type | Desktop | Phone |
+|---|---|---|---|---|---|---|
+| DM-01 | Any | Open any page. | A small bar in the bottom-left corner: a dashed **DEMO** tag, "Demo buttons on" (hidden on a phone) and **Reset demo data**. It does not cover any button you need. | Look | | |
+| DM-02 | Any | Use any demo button below, then click **Reset demo data** → **OK**. | The page reloads and every demo change is gone. Real records (students, applications, courses) are unchanged. | Demo | | |
+| DM-03 | Any | Click **Reset demo data** → **Cancel**. | Nothing is cleared. | Demo | | |
+| DM-04 | Any | Press `Ctrl`+`P` (print preview) on any page. | The demo bar and **DEMO** tags do not print. | Look | | — |
+
+## 7. Dashboards
 
 | ID | Who | Steps | Expected | Type | Desktop | Phone |
 |---|---|---|---|---|---|---|
