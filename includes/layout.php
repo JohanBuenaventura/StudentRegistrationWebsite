@@ -66,6 +66,7 @@ function render_header(string $pageTitle, string $activeNav = ''): void
                         Notifications<?php if ($unreadNotifs > 0): ?> <span class="notif-count"><?= $unreadNotifs ?></span><?php endif; ?>
                     </a>
                     <a href="<?= e($base) ?>student/profile.php" class="nav-link <?= $activeNav === 'student_profile' ? 'active' : '' ?>">My Profile</a>
+                    <a href="<?= e($base) ?>help.php" class="nav-link <?= $activeNav === 'help' ? 'active' : '' ?>">Help</a>
                 <?php elseif (in_array($role, ['admin', 'registrar'], true)): ?>
                     <a href="<?= e($base) ?>registrar/dashboard.php" class="nav-link <?= $activeNav === 'registrar_dashboard' ? 'active' : '' ?>">Dashboard</a>
                     <a href="<?= e($base) ?>registrar/applications.php" class="nav-link <?= $activeNav === 'registrar_applications' ? 'active' : '' ?>">Applications</a>
@@ -78,9 +79,11 @@ function render_header(string $pageTitle, string $activeNav = ''): void
                         <a href="<?= e($base) ?>admin/users.php" class="nav-link <?= $activeNav === 'admin_users' ? 'active' : '' ?>">Users</a>
                         <a href="<?= e($base) ?>admin/settings.php" class="nav-link <?= $activeNav === 'admin_settings' ? 'active' : '' ?>">Settings</a>
                     <?php endif; ?>
+                    <a href="<?= e($base) ?>help.php" class="nav-link <?= $activeNav === 'help' ? 'active' : '' ?>">Help</a>
                 <?php else: ?>
                     <a href="<?= e($base) ?>login.php" class="nav-link <?= $activeNav === 'login' ? 'active' : '' ?>">Sign In</a>
                     <a href="<?= e($base) ?>register_account.php" class="nav-link <?= $activeNav === 'signup' ? 'active' : '' ?>">Student Sign Up</a>
+                    <a href="<?= e($base) ?>help.php" class="nav-link <?= $activeNav === 'help' ? 'active' : '' ?>">Help</a>
                 <?php endif; ?>
             </nav>
 
