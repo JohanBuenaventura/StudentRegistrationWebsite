@@ -173,6 +173,16 @@ localStorage.setItem('wmsu-session-ping', Date.now() - 22 * 60 * 1000)
 | OA-07 | Student with a **Requires Correction** application | **+ New Registration**. | Window offers **Revise**. | Real | | |
 | OA-08 | Student whose applications are all Approved or Rejected | **+ New Registration**. | No window. | Real | | |
 
+## 14. Document check before approving
+
+| ID | Who | Steps | Expected | Type | Desktop | Phone |
+|---|---|---|---|---|---|---|
+| DC-01 | Registrar | Review an application with **no** uploaded documents. | Yellow note above the buttons: "No documents have been uploaded… Ask the student to upload them first." | Look | | |
+| DC-02 | Registrar | Same → **Approve & Enroll** → **Cancel**. | The question starts with "Warning: No documents have been uploaded…". Cancel changes nothing. | Real | | |
+| DC-03 | Registrar | Review one with 1 Pending and 1 Verified document. | Note: "1 of 2 uploaded documents is not verified yet (1 pending)…". | Look | | |
+| DC-04 | Registrar | Reject one document, reload. | The note counts it as rejected. | Real | | |
+| DC-05 | Registrar | Verify every document, reload. | No note. The Approve question is the normal "Approve this application and enroll student?". | Real | | |
+
 ---
 
 ## Known limits of version 1
