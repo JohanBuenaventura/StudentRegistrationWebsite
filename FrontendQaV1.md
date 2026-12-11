@@ -289,6 +289,18 @@ Use the **same browser** for the admin and student steps.
 | MD-09 | Student | Everything filled and both boxes ticked → **Submit Application**. | Sent, accepted by the server. | Real | | |
 | MD-10 | Student | Phone width. | The list and tags fit, no sideways scrolling. | Look | | |
 
+## 23. Typing limits
+
+| ID | Who | Steps | Expected | Type | Desktop | Phone |
+|---|---|---|---|---|---|---|
+| TL-01 | Anyone | Sign Up: paste 150 letters into Full Name. | Stops at 100. A counter "100 / 100 characters (limit reached)" shows under the box. | Look | | |
+| TL-02 | Student | New Registration → Complete Address: type about 210 characters. | A small counter appears ("… / 255 characters"). It hides again when the text is short. | Look | | |
+| TL-03 | Student | School Year: try to type `2026-2027-x`. | Stops at `2026-2027`. | Look | | |
+| TL-04 | Student, phone | Tap Contact Number, then GWA. | The phone shows a number/phone keypad. | Look | | |
+| TL-05 | Admin | Users → new user form. | The browser does not fill in your own username or password. | Look | | |
+| TL-06 | Registrar | Review → Registrar Remarks: paste 300 characters. | Stops at 255 with the counter. | Look | | |
+| TL-07 | Anyone | Save any form with normal text. | Saved as before. | Real | | |
+
 ## Known limits of version 1
 
 - Demo data lives only in the browser where it was made. For example, an announcement "posted" by the admin only shows for a student signed in **in the same browser**.
