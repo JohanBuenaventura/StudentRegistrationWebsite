@@ -1,0 +1,158 @@
+/*
+ * DEMO BUTTONS (simulation) styles - WMSU Registrar Portal
+ * Only used by sim.js. Delete this file together with sim.js
+ * when the backend is ready (see ForBackendDev.md, "Demo buttons").
+ */
+
+/* Small "Demo" tag next to every fake control */
+.demo-tag {
+    display: inline-flex;
+    align-items: center;
+    padding: 0.05rem 0.45rem;
+    border: 1px dashed var(--primary);
+    border-radius: 999px;
+    background: var(--primary-soft);
+    color: var(--primary);
+    font-size: 0.68rem;
+    font-weight: 700;
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
+    vertical-align: middle;
+    white-space: nowrap;
+}
+
+/* "Demo buttons on · Reset demo data" bar, bottom-left */
+.demo-bar {
+    position: fixed;
+    left: 0.75rem;
+    bottom: 0.75rem;
+    z-index: 40;
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+    padding: 0.35rem 0.45rem 0.35rem 0.55rem;
+    border: 1px dashed var(--primary);
+    border-radius: 999px;
+    background: var(--surface);
+    box-shadow: var(--shadow);
+    font-size: 0.8rem;
+    color: var(--text-muted);
+}
+
+.demo-bar-reset {
+    padding: 0.2rem 0.6rem;
+    border: 1px solid var(--border);
+    border-radius: 999px;
+    background: var(--surface);
+    color: var(--primary);
+    font-family: inherit;
+    font-size: 0.78rem;
+    font-weight: 600;
+    cursor: pointer;
+}
+
+.demo-bar-reset:hover {
+    background: var(--primary-soft);
+    border-color: var(--primary);
+}
+
+@media (max-width: 640px) {
+    .demo-bar-text {
+        display: none;
+    }
+}
+
+/* Short pop-up messages, bottom-right */
+.demo-toasts {
+    position: fixed;
+    right: 0.75rem;
+    bottom: 0.75rem;
+    z-index: 60;
+    display: flex;
+    flex-direction: column;
+    align-items: flex-end;
+    gap: 0.5rem;
+    max-width: min(360px, calc(100vw - 1.5rem));
+}
+
+.demo-toast {
+    padding: 0.7rem 0.9rem;
+    border: 1px solid var(--border);
+    border-left: 4px solid var(--primary);
+    border-radius: var(--radius-sm);
+    background: var(--surface);
+    box-shadow: 0 6px 20px rgba(31, 26, 28, 0.12);
+    font-size: 0.88rem;
+    color: var(--text);
+    transition: opacity 0.3s, transform 0.3s;
+}
+
+.demo-toast.is-leaving {
+    opacity: 0;
+    transform: translateY(6px);
+}
+
+/* Pop-up window */
+.demo-dialog {
+    width: min(480px, calc(100vw - 2rem));
+    padding: 0;
+    border: 1px solid var(--border);
+    border-top: 4px solid var(--primary);
+    border-radius: var(--radius);
+    background: var(--surface);
+    color: var(--text);
+    box-shadow: 0 20px 50px rgba(31, 26, 28, 0.25);
+}
+
+.demo-dialog::backdrop {
+    background: rgba(31, 26, 28, 0.45);
+}
+
+.demo-dialog-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.75rem;
+    padding: 1.1rem 1.25rem 0;
+}
+
+.demo-dialog-head h2 {
+    margin: 0;
+    font-size: 1.15rem;
+}
+
+.demo-dialog-body {
+    padding: 0.85rem 1.25rem 0.25rem;
+    font-size: 0.92rem;
+}
+
+.demo-dialog-body p {
+    margin: 0 0 0.75rem;
+}
+
+.demo-dialog-actions {
+    display: flex;
+    justify-content: flex-end;
+    flex-wrap: wrap;
+    gap: 0.5rem;
+    padding: 0.75rem 1.25rem 1.1rem;
+}
+
+/* A card that holds demo-only controls: dashed border so it reads as "not real yet" */
+.demo-panel {
+    border: 1px dashed var(--primary);
+}
+
+.demo-note {
+    margin: 0.35rem 0 0;
+    font-size: 0.8rem;
+    color: var(--text-muted);
+}
+
+@media print {
+    .demo-bar,
+    .demo-toasts,
+    .demo-tag {
+        display: none !important;
+    }
+}

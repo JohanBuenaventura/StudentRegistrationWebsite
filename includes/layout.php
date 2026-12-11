@@ -33,8 +33,13 @@ function render_header(string $pageTitle, string $activeNav = ''): void
     <title><?= e($pageTitle) ?> — WMSU Office of the University Registrar</title>
     <link rel="stylesheet" href="<?= e($base) ?>style.css">
     <script src="<?= e($base) ?>ui.js" defer></script>
+    <?php /* DEMO BUTTONS START: fake buttons for features that have no server side yet.
+             Remove this block, sim.js and sim.css when the backend is ready (see ForBackendDev.md). */ ?>
+    <link rel="stylesheet" href="<?= e($base) ?>sim.css">
+    <script src="<?= e($base) ?>sim.js" defer></script>
+    <?php /* DEMO BUTTONS END */ ?>
 </head>
-<body>
+<body data-role="<?= e($role) ?>">
     <a class="skip-link" href="#main">Skip to main content</a>
     <header class="topbar">
         <div class="topbar-inner">
