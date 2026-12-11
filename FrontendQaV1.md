@@ -129,6 +129,25 @@ It is updated with every frontend change. The backend hand-off notes are in `For
 | AL-06 | Registrar | Filter to a few rows, press **Download CSV**, open the file in Excel. | One header row plus only the rows that were shown. Names with ñ or apostrophes look right. | Real | | |
 | AL-07 | Registrar | Pick an action type in the top bar and press **Filter**, then use the quick filters. | The quick filters work on the rows the top filter returned. | Real | | |
 
+## 11. Sign-out warning
+
+Waiting 21 minutes is slow. **Shortcut:** sign in, press `F12` → **Console**, paste this and press `Enter`. It pretends the last request was 22 minutes ago:
+
+```js
+localStorage.setItem('wmsu-session-ping', Date.now() - 22 * 60 * 1000)
+```
+
+| ID | Who | Steps | Expected | Type | Desktop | Phone |
+|---|---|---|---|---|---|---|
+| SO-01 | Signed out | Stay on the sign in page for a few minutes. | No warning ever appears. | Look | | |
+| SO-02 | Any signed in | Use the shortcut and wait 1–2 seconds **without touching anything**. | A "Still there?" window with a countdown ("about 1:59"), **Sign out now** and **Stay signed in**. | Real | | |
+| SO-03 | Any signed in | Press **Stay signed in**. | The window closes. You are still signed in (open another page). | Real | | |
+| SO-04 | Any signed in | Shortcut again, then press `Esc`. | Same as Stay signed in. | Real | | — |
+| SO-05 | Any signed in | Shortcut again, press **Sign out now**. | You are signed out and see the sign in page. | Real | | |
+| SO-06 | Student | Open two tabs of the portal. Shortcut in tab 1, wait for the window, then click any link in tab 2, then go back to tab 1. | The window in tab 1 closes by itself within a second. | Real | | — |
+| SO-07 | Student | Sign in, open **My Registration**, then sign out in a second tab. In the first tab use the shortcut and press **Stay signed in**. | The window says **Signed out** with **Close** and **Sign in again**. **Close** hides it so you can copy your typing. It does not come back. | Real | | |
+| SO-08 | Student | Fill My Registration slowly for 30+ minutes, typing now and then, then press **Save Draft**. | It saves. No "Invalid session token". | Real | | |
+
 ---
 
 ## Known limits of version 1
