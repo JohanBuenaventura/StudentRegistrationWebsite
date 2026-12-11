@@ -102,6 +102,9 @@
             }
             var item = Demo.el('div', { className: 'demo-toast' }, [Demo.tag(), ' ', message]);
             box.appendChild(item);
+            while (box.children.length > 3) {
+                box.removeChild(box.firstChild); // keep at most 3 messages on screen
+            }
             window.setTimeout(function () {
                 item.classList.add('is-leaving');
                 window.setTimeout(function () { item.remove(); }, 300);
@@ -540,6 +543,142 @@
                 headerActions.insertBefore(reviewBox, statusBadge.nextSibling);
                 drawClaim(reviewBox, idMatch[1], refCode ? refCode.textContent.trim() : 'this application', false);
             }
+        }
+    }
+
+    /* ---------------------------------------------------------------
+     * DEMO: registration period (open/closed + dates)
+     *  - admin/settings.php: a "Registration period" card to set it
+     *  - student/dashboard.php and student/apply.php: a banner with the countdown
+     * Real version needs: school_years.registration_open plus opens_on/closes_on,
+     * a settings form, and apply.php refusing new submissions when closed (B4).
+     * Demo: saved in this browser only (wmsu-demo:registration). It never blocks
+     * the real Submit button.
+     * --------------------------------------------------------------- */
+    var parseDay = function (value, endOfDay) {
+        var parts = /^(\d{4})-(\d{2})-(\d{2})$/.exec(value || '');
+        if (!parts) {
+            return null;
+        }
+        return endOfDay
+            ? new Date(+parts[1], +parts[2] - 1, +parts[3], 23, 59, 59)
+            : new Date(+parts[1], +parts[2] - 1, +parts[3], 0, 0, 0);
+    };
+    var longDate = function (date) {
+        return date.toLocaleDateString('en-US', { month: 'long', day: 'numeric', year: 'numeric' });
+    };
+    // Whole calendar days from today to that date (0 = today, 1 = tomorrow).
+    var daysFrom = function (later) {
+        var today = new Date();
+        var start = new Date(today.getFullYear(), today.getMonth(), today.getDate());
+        var end = new Date(later.getFullYear(), later.getMonth(), later.getDate());
+        return Math.round((end - start) / 86400000);
+    };
+
+    // Describe the period in one sentence; tone is "open", "soon" or "closed".
+    var describePeriod = function (period) {
+        var opens = parseDay(period.opensOn, false);
+        var closes = parseDay(period.closesOn, true);
+        var now = new Date();
+        if (!period.open) {
+            return { tone: 'closed', text: 'Registration is closed.' + (opens && opens > now ? ' It opens on ' + longDate(opens) + '.' : '') };
+        }
+        if (opens && now < opens) {
+            var until = daysFrom(opens);
+            return { tone: 'soon', text: 'Registration opens on ' + longDate(opens) + ' (in ' + until + ' day' + (until === 1 ? '' : 's') + ').' };
+        }
+        if (closes && now > closes) {
+            return { tone: 'closed', text: 'Registration closed on ' + longDate(closes) + '.' };
+        }
+        if (closes) {
+            var left = daysFrom(closes);
+            return {
+                tone: left <= 3 ? 'soon' : 'open',
+                text: left === 0
+                    ? 'Registration is open and closes today at 11:59 PM. Submit your application now.'
+                    : left === 1
+                        ? 'Registration is open and closes tomorrow, ' + longDate(closes) + '.'
+                        : 'Registration is open until ' + longDate(closes) + ' (' + left + ' days left).'
+            };
+        }
+        return { tone: 'open', text: 'Registration is open.' };
+    };
+
+    if (Demo.role === 'admin' && Demo.onPage('/admin/settings.php')) {
+        var period = Demo.get('registration', { open: true, opensOn: '', closesOn: '' });
+        var settingsLayout = document.querySelector('#main .split-layout');
+        if (settingsLayout) {
+            var stateSelect = Demo.el('select', { id: 'demo-reg-open' }, [
+                Demo.el('option', { value: 'open' }, ['Open']),
+                Demo.el('option', { value: 'closed' }, ['Closed'])
+            ]);
+            stateSelect.value = period.open ? 'open' : 'closed';
+            var opensInput = Demo.el('input', { type: 'date', id: 'demo-reg-opens' });
+            var closesInput = Demo.el('input', { type: 'date', id: 'demo-reg-closes' });
+            opensInput.value = period.opensOn || '';
+            closesInput.value = period.closesOn || '';
+            var periodError = demoError();
+            var periodSummary = Demo.el('p', { className: 'demo-period-summary' });
+            var showSummary = function () {
+                var described = describePeriod(period);
+                periodSummary.className = 'demo-period-summary is-' + described.tone;
+                periodSummary.textContent = 'Students see: "' + described.text + '"';
+            };
+
+            var periodCard = Demo.el('section', { className: 'card demo-panel demo-period' }, [
+                Demo.el('div', { className: 'card-header' }, [
+                    Demo.el('div', {}, [
+                        Demo.el('h2', {}, ['Registration period ', Demo.tag()]),
+                        Demo.el('p', { className: 'subtitle' }, ['Open or close online registration, and set the dates students see.'])
+                    ])
+                ]),
+                Demo.el('div', { className: 'form-grid demo-period-grid' }, [
+                    Demo.el('div', { className: 'form-group' }, [Demo.el('label', { 'for': 'demo-reg-open' }, ['Registration is']), stateSelect]),
+                    Demo.el('div', { className: 'form-group' }, [Demo.el('label', { 'for': 'demo-reg-opens' }, ['Opens on']), opensInput]),
+                    Demo.el('div', { className: 'form-group' }, [Demo.el('label', { 'for': 'demo-reg-closes' }, ['Closes on (end of day)']), closesInput]),
+                    Demo.el('div', { className: 'form-actions demo-period-actions' }, [
+                        Demo.el('button', {
+                            type: 'button',
+                            className: 'btn btn-primary btn-sm',
+                            onclick: function () {
+                                var opens = parseDay(opensInput.value, false);
+                                var closes = parseDay(closesInput.value, true);
+                                if (opens && closes && closes < opens) {
+                                    showDemoError(periodError, 'The closing date must be on or after the opening date.');
+                                    return;
+                                }
+                                periodError.hidden = true;
+                                period = { open: stateSelect.value === 'open', opensOn: opensInput.value, closesOn: closesInput.value };
+                                Demo.set('registration', period);
+                                showSummary();
+                                Demo.toast('Registration period saved. Students in this browser see the new banner.');
+                            }
+                        }, ['Save period'])
+                    ])
+                ]),
+                periodError,
+                periodSummary,
+                Demo.el('p', { className: 'demo-note' }, ['Demo only: saved in this browser, and the server still accepts applications at any time.'])
+            ]);
+            settingsLayout.parentNode.insertBefore(periodCard, settingsLayout);
+            showSummary();
+        }
+    }
+
+    if (Demo.role === 'student' && (Demo.onPage('/student/dashboard.php') || Demo.onPage('/student/apply.php'))) {
+        var savedPeriod = Demo.get('registration', null);
+        var studentMain = document.getElementById('main');
+        if (savedPeriod && studentMain) {
+            var described = describePeriod(savedPeriod);
+            var banner = Demo.el('div', { className: 'demo-banner is-' + described.tone, role: 'status' }, [
+                Demo.tag(),
+                Demo.el('strong', {}, [described.text]),
+                described.tone === 'closed'
+                    ? Demo.el('span', { className: 'demo-banner-note' }, ['(Demo: the server does not check this yet, so you can still submit.)'])
+                    : null
+            ]);
+            var firstAlert = studentMain.querySelector(':scope > .alert');
+            studentMain.insertBefore(banner, firstAlert ? firstAlert.nextSibling : studentMain.firstChild);
         }
     }
 })();

@@ -249,6 +249,63 @@
     color: var(--primary);
 }
 
+/* Registration period demo */
+.demo-period {
+    margin-bottom: 1.5rem;
+}
+
+.demo-period-grid {
+    grid-template-columns: repeat(auto-fit, minmax(170px, 1fr));
+    align-items: end;
+}
+
+.demo-period-actions {
+    margin: 0 0 1rem;
+}
+
+.demo-period-summary,
+.demo-banner {
+    margin: 0;
+    padding: 0.7rem 0.9rem;
+    border: 1px solid var(--border);
+    border-left-width: 4px;
+    border-radius: var(--radius-sm);
+    font-size: 0.9rem;
+}
+
+.demo-banner {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 0.5rem;
+    margin-bottom: 1.25rem;
+}
+
+.demo-banner-note {
+    font-size: 0.82rem;
+}
+
+.demo-banner.is-open,
+.demo-period-summary.is-open {
+    background: var(--success-bg);
+    border-color: var(--success-border);
+    color: var(--success-text);
+}
+
+.demo-banner.is-soon,
+.demo-period-summary.is-soon {
+    background: var(--warning-bg);
+    border-color: var(--warning-border);
+    color: var(--warning-text);
+}
+
+.demo-banner.is-closed,
+.demo-period-summary.is-closed {
+    background: var(--danger-bg);
+    border-color: var(--danger-border);
+    color: var(--danger-text);
+}
+
 @media print {
     .demo-bar,
     .demo-toasts,
