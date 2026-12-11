@@ -465,4 +465,81 @@
             }
         }
     }
+
+    /* ---------------------------------------------------------------
+     * DEMO: "Claim" an application (registrar/applications.php and
+     * registrar/review_application.php), so two staff do not review the same one.
+     * Real version needs: applications.claimed_by + claimed_at, a claim/release
+     * POST, and the queue showing who claimed what.
+     * Demo: claims are kept in this browser only (wmsu-demo:claims).
+     * --------------------------------------------------------------- */
+    if ((Demo.role === 'registrar' || Demo.role === 'admin')
+        && (Demo.onPage('/registrar/applications.php') || Demo.onPage('/registrar/review_application.php'))) {
+        var claims = Demo.get('claims', {});
+        var me = Demo.userName() || 'You';
+        var claimableStatuses = ['Submitted', 'Under Review', 'Requires Correction'];
+
+        var drawClaim = function (box, appId, ref, compact) {
+            box.textContent = '';
+            var claim = claims[appId];
+            if (!claim) {
+                box.appendChild(Demo.el('button', {
+                    type: 'button',
+                    className: 'btn btn-secondary btn-sm',
+                    onclick: function () {
+                        claims[appId] = { by: me, at: new Date().toISOString() };
+                        Demo.set('claims', claims);
+                        drawClaim(box, appId, ref, compact);
+                        Demo.toast('You claimed ' + ref + '. Other staff would see that it is yours.');
+                    }
+                }, ['Claim']));
+            } else {
+                var mine = claim.by === me;
+                box.appendChild(Demo.el('span', { className: 'demo-claimed' + (mine ? ' is-mine' : '') }, [
+                    mine ? 'Claimed by you' : 'Claimed by ' + claim.by
+                ]));
+                if (mine) {
+                    box.appendChild(Demo.el('button', {
+                        type: 'button',
+                        className: 'demo-link-button',
+                        onclick: function () {
+                            delete claims[appId];
+                            Demo.set('claims', claims);
+                            drawClaim(box, appId, ref, compact);
+                            Demo.toast('You released ' + ref + '.');
+                        }
+                    }, ['Release']));
+                }
+            }
+            box.appendChild(Demo.tag());
+        };
+
+        if (Demo.onPage('/registrar/applications.php')) {
+            document.querySelectorAll('tbody tr').forEach(function (row) {
+                var review = row.querySelector('a[href*="review_application.php?id="]');
+                var badge = row.querySelector('.badge');
+                var code = row.querySelector('code');
+                if (!review || !badge) {
+                    return;
+                }
+                var match = /[?&]id=(\d+)/.exec(review.getAttribute('href'));
+                if (!match || claimableStatuses.indexOf(badge.textContent.trim()) === -1) {
+                    return;
+                }
+                var box = Demo.el('div', { className: 'demo-claim' });
+                review.parentNode.appendChild(box);
+                drawClaim(box, match[1], code ? code.textContent.trim() : 'this application', true);
+            });
+        } else {
+            var idMatch = /[?&]id=(\d+)/.exec(window.location.search);
+            var headerActions = document.querySelector('.card-header .header-actions');
+            var statusBadge = headerActions ? headerActions.querySelector('.badge') : null;
+            var refCode = document.querySelector('h1 code');
+            if (idMatch && headerActions && statusBadge && claimableStatuses.indexOf(statusBadge.textContent.trim()) !== -1) {
+                var reviewBox = Demo.el('div', { className: 'demo-claim' });
+                headerActions.insertBefore(reviewBox, statusBadge.nextSibling);
+                drawClaim(reviewBox, idMatch[1], refCode ? refCode.textContent.trim() : 'this application', false);
+            }
+        }
+    }
 })();
