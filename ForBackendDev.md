@@ -151,6 +151,43 @@ Found while reading the code for frontend work and checked against the code and 
 
 ---
 
+## Backend-only ideas (no frontend part yet)
+
+Suggested registrar features that are almost all server work, so the frontend has not started them.
+
+| # | Idea | Why | Suggested backend | Frontend part later |
+|---|---|---|---|---|
+| I1 | **Staff notifications and email** | Registrars only find new submissions by checking the dashboard (B14). Students get no email when their status changes. | Create a notification for every registrar/admin when an application is Submitted or resubmitted. Count unread ones for staff too in `includes/layout.php`. Optionally email students on status changes (PHPMailer + SMTP settings outside the web root). | The menu already shows a red count for students; it will show for staff as soon as `layout.php` counts theirs. |
+| I2 | **Sequential student numbers** | Approval now makes `YYYY-XXXX` from random letters (`registrar/review_application.php`, `bin2hex(random_bytes(2))`), with only a duplicate check. Numbers are hard to read aloud and can collide. | A counter table, e.g. `student_number_seq (year SMALLINT PRIMARY KEY, last_no INT)`. In the approval transaction: `SELECT last_no … FOR UPDATE`, add 1, save, and format as `2026-00001`. Keep the "Assign / Confirm Student Number" field for returning students. | None needed. |
+
+## Backend to-do list (suggested order)
+
+Everything this file asks of the backend, in one place. Most urgent first.
+
+| Order | Work | Where it is described |
+|---|---|---|
+| 1 | Hide notes, SQL and `.agents` from the web root | B2 |
+| 2 | Raise the upload limit to match 5 MB | B1 (then update the 2 MB advice on `help.php`) |
+| 3 | Longer sessions and a small `session_ping.php` | B10, commit `ec193a3` |
+| 4 | Registration open/close with dates, enforced in `apply.php` | B4, demo "Registration period" |
+| 5 | Check documents before approving | B6, commit `cd08c94` |
+| 6 | One open application per student per term | B5, commit `16abcd2` |
+| 7 | Change password, admin reset, forgot-password email | B8, demo "Passwords" |
+| 8 | Students delete their own Pending/Rejected documents | B12, demo "Remove a document", commit `1f3789d` |
+| 9 | Save privacy consent (name the box, store the time) | commit `9c83615` |
+| 10 | Claim applications | demo "Claim an application" |
+| 11 | Announcements | demo "Announcements" |
+| 12 | Certificate verification code, QR and `verify.php` | commit `4ad85ad` |
+| 13 | Audit log filters and CSV on the server, with paging | commit `dccaa77` |
+| 14 | Field length checks | B3 |
+| 15 | Staff notifications and email | I1, B14 |
+| 16 | Sequential student numbers | I2 |
+| 17 | The rest of the issues list | B7, B9, B11, B13, B15 |
+
+After each item: remove the matching demo block in `sim.js` (if any), and its **Demo** rows in `FrontendQaV1.md`. When the list of demo buttons is empty, delete `sim.js`, `sim.css` and the `DEMO BUTTONS` block in `includes/layout.php`.
+
+---
+
 ## Coming soon (frontend work that needs you)
 
 From the frontend roadmap. Not done yet. Each one moves to the commit log when it is done.
