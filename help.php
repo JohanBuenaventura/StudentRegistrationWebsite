@@ -32,6 +32,7 @@ render_header('Help & Guide', 'help');
             <li><a href="#documents">Documents</a></li>
             <li><a href="#staff">For registrar staff</a></li>
             <li><a href="#problems">Common problems</a></li>
+            <li><a href="#privacy">Your personal data</a></li>
         </ul>
     </nav>
 
@@ -116,6 +117,17 @@ render_header('Help & Guide', 'help');
             <summary>Every page says "Database Connection Unavailable"</summary>
             <p>The database server is off or cannot be reached. Try again later or tell the registrar's office.</p>
         </details>
+    </section>
+
+    <section class="help-section" id="privacy" aria-labelledby="privacy-title">
+        <h2 class="section-subtitle" id="privacy-title">Your personal data (privacy notice)</h2>
+        <ul class="help-steps">
+            <li><strong>What is collected:</strong> the details you type in your account and application (name, email, birth date, contact number, address, guardian, previous school, program) and the documents you upload.</li>
+            <li><strong>Why:</strong> to process your registration and enrollment at WMSU, and to contact you about it.</li>
+            <li><strong>Who can see it:</strong> you, and the registrar staff and administrators of this portal. Staff actions are recorded in an audit log.</li>
+            <li><strong>Where it is kept:</strong> on the university's own servers. Uploaded documents are stored outside the public website folder and can only be opened by you and the registrar staff.</li>
+            <li><strong>Your rights:</strong> under the Data Privacy Act of 2012 (Republic Act No. 10173), you may ask the Office of the University Registrar to show you your data or correct it, or ask about other requests.</li>
+        </ul>
     </section>
 </section>
 

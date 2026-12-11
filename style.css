@@ -1013,6 +1013,39 @@ tbody tr:last-child td {
     width: auto;
 }
 
+/* Privacy consent box (register_account.php, student/apply.php step 6) */
+.consent-box {
+    margin-top: 1rem;
+    padding: 0.8rem 0.9rem;
+    border: 1px solid var(--border);
+    border-radius: var(--radius-sm);
+    background: var(--surface-muted);
+}
+
+.consent-row {
+    align-items: flex-start;
+    margin: 0;
+    font-size: 0.88rem;
+    line-height: 1.5;
+}
+
+.consent-row input {
+    flex-shrink: 0;
+    margin-top: 0.2rem;
+}
+
+.consent-box.is-missing {
+    border-color: var(--danger-border);
+    background: var(--danger-bg);
+}
+
+.consent-error {
+    margin: 0.5rem 0 0;
+    color: var(--danger-text);
+    font-size: 0.85rem;
+    font-weight: 600;
+}
+
 .doc-verify-form {
     display: flex;
     align-items: center;

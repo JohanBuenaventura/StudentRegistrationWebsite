@@ -583,6 +583,15 @@ render_header('Online Registration', 'student_apply');
                 <input type="checkbox" name="confirm_submit" value="1">
                 <span>I confirm that all information provided in this registration application is true and accurate.</span>
             </label>
+
+            <?php /* Privacy consent: checked in the browser by ui.js, only when "Submit Application" is pressed (not for Save Draft). No name attribute, so it is not sent or saved yet. */ ?>
+            <div class="consent-box">
+                <label class="checkbox-row consent-row" for="privacy_consent">
+                    <input type="checkbox" id="privacy_consent" data-consent-required data-consent-for="submit" aria-describedby="privacy_consent_error">
+                    <span>I agree that WMSU may collect and use my personal information and uploaded documents for my registration and enrollment, as explained in the <a href="../help.php#privacy" target="_blank" rel="noopener">privacy notice</a> (Data Privacy Act of 2012).</span>
+                </label>
+                <p class="consent-error" id="privacy_consent_error" data-consent-error hidden>Please tick the privacy box above before you submit. You can still Save Draft without it.</p>
+            </div>
         </div>
 
         <div class="wizard-footer">

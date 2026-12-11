@@ -175,6 +175,15 @@ render_header('Student Sign Up', 'signup');
             >
         </div>
 
+        <?php /* Privacy consent: checked in the browser by ui.js (data-consent-required). No name attribute, so it is not sent or saved yet. */ ?>
+        <div class="form-group consent-box">
+            <label class="checkbox-row consent-row" for="privacy_consent">
+                <input type="checkbox" id="privacy_consent" data-consent-required aria-describedby="privacy_consent_error">
+                <span>I agree that WMSU may collect and use my personal information for my registration and enrollment, as explained in the <a href="help.php#privacy" target="_blank" rel="noopener">privacy notice</a> (Data Privacy Act of 2012).</span>
+            </label>
+            <p class="consent-error" id="privacy_consent_error" data-consent-error hidden>Please tick the box above to agree before you continue.</p>
+        </div>
+
         <button type="submit" class="btn btn-primary btn-block">Create Account</button>
     </form>
 

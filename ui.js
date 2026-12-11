@@ -74,6 +74,65 @@
         }
     });
 
+    /*
+     * Privacy consent: a form with a [data-consent-required] checkbox is not sent until it is ticked.
+     * data-consent-for="submit" limits this to the button with value="submit" (so "Save Draft" still works).
+     * In the step-by-step registration form, it opens the step that holds the box.
+     */
+    document.addEventListener('submit', function (event) {
+        var form = event.target;
+        if (!(form instanceof HTMLFormElement) || event.defaultPrevented) {
+            return;
+        }
+        var consent = form.querySelector('input[type="checkbox"][data-consent-required]');
+        if (!consent || consent.checked) {
+            return;
+        }
+        var onlyFor = consent.getAttribute('data-consent-for');
+        var submitter = event.submitter || document.activeElement;
+        if (onlyFor && (!submitter || submitter.value !== onlyFor)) {
+            return;
+        }
+        event.preventDefault();
+        var panel = consent.closest('.wizard-panel');
+        if (panel && !panel.classList.contains('active')) {
+            var stepButton = document.querySelector('.wizard-step[data-step="' + panel.getAttribute('data-panel') + '"]');
+            if (stepButton) {
+                stepButton.click();
+            }
+        }
+        var box = consent.closest('.consent-box');
+        var message = form.querySelector('[data-consent-error]');
+        if (box) {
+            box.classList.add('is-missing');
+        }
+        if (message) {
+            message.hidden = false;
+        }
+        consent.setAttribute('aria-invalid', 'true');
+        consent.focus();
+        if (box) {
+            box.scrollIntoView({ block: 'center' });
+        }
+    }, true);
+
+    // Clear the consent warning as soon as the box is ticked.
+    document.addEventListener('change', function (event) {
+        var consent = event.target;
+        if (!(consent instanceof HTMLInputElement) || !consent.hasAttribute('data-consent-required') || !consent.checked) {
+            return;
+        }
+        var box = consent.closest('.consent-box');
+        var form = consent.form;
+        if (box) {
+            box.classList.remove('is-missing');
+        }
+        if (form && form.querySelector('[data-consent-error]')) {
+            form.querySelector('[data-consent-error]').hidden = true;
+        }
+        consent.removeAttribute('aria-invalid');
+    });
+
     // Reports: a small bar and a share (%) next to each number in tables marked data-bars.
     // The numbers come from the table itself; the last cell of each row holds the count.
     document.querySelectorAll('table[data-bars]').forEach(function (table) {
