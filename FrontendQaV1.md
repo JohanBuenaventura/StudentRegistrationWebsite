@@ -226,6 +226,16 @@ localStorage.setItem('wmsu-session-ping', Date.now() - 22 * 60 * 1000)
 | PW-08 | Admin | Same on an account with no email. | The window says the account has no email yet. | Demo | | |
 | PW-09 | Admin (same browser as PW-03) | Users → below the table. | "Forgot-password requests" lists the username from PW-03 with the time. **Mark done** removes it. | Demo | | |
 
+## 18. Claim applications (demo)
+
+| ID | Who | Steps | Expected | Type | Desktop | Phone |
+|---|---|---|---|---|---|---|
+| CL-01 | Registrar | Applications. | A **Claim** button (with **DEMO** tag) next to **Review** on Submitted, Under Review and Requires Correction rows. None on Draft, Approved or Rejected rows. | Look | | |
+| CL-02 | Registrar | Press **Claim** on one row. | It changes to "Claimed by you · Release". A message confirms. | Demo | | |
+| CL-03 | Registrar | Press **Review** on that row. | The review page also says "Claimed by you · Release" next to the status. | Demo | | |
+| CL-04 | Registrar | Press **Release**. | It goes back to **Claim**, here and in the queue after reload. | Demo | | |
+| CL-05 | Second registrar, other browser | Open the same application. | Shows **Claim** (not claimed): demo claims are not shared between browsers. | Demo | | |
+
 ## Known limits of version 1
 
 - Demo data lives only in the browser where it was made. For example, an announcement "posted" by the admin only shows for a student signed in **in the same browser**.
