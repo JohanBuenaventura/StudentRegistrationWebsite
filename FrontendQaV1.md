@@ -194,6 +194,16 @@ localStorage.setItem('wmsu-session-ping', Date.now() - 22 * 60 * 1000)
 | CR-05 | Same | In the print window choose "Save as PDF". | A one-page PDF of the certificate. | Real | | — |
 | CR-06 | Same | Phone width. | The fields stack in one column and stay readable. | Look | — | |
 
+## 16. Requirements page
+
+| ID | Who | Steps | Expected | Type | Desktop | Phone |
+|---|---|---|---|---|---|---|
+| RQ-01 | Student | Requirements: upload a file, then look at its row. | A **Replace** button next to Preview and Download (status Pending). | Look | | |
+| RQ-02 | Student | Press **Replace**. | The page moves to the upload form. "Requirement Type" shows that document. The file field is outlined. A pink note says "Replacing …". | Real | | |
+| RQ-03 | Student | Choose a new file, press **Upload Requirement**. | The new file is added (Pending). The old one is still listed. | Real | | |
+| RQ-04 | Registrar → Student | Registrar verifies a document. Student reloads Requirements. | That row has no Replace button. | Look | | |
+| RQ-05 | Student | Pick an Approved or Rejected application at the top. | No upload form and no Replace buttons. | Look | | |
+
 ---
 
 ## Known limits of version 1
