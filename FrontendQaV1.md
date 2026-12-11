@@ -236,6 +236,21 @@ localStorage.setItem('wmsu-session-ping', Date.now() - 22 * 60 * 1000)
 | CL-04 | Registrar | Press **Release**. | It goes back to **Claim**, here and in the queue after reload. | Demo | | |
 | CL-05 | Second registrar, other browser | Open the same application. | Shows **Claim** (not claimed): demo claims are not shared between browsers. | Demo | | |
 
+## 19. Registration period (demo)
+
+Use the **same browser** for the admin and student steps (demo data is per browser).
+
+| ID | Who | Steps | Expected | Type | Desktop | Phone |
+|---|---|---|---|---|---|---|
+| RG-01 | Admin | Settings. | A "Registration period" card (with **DEMO** tag) above Academic Terms: "Registration is", "Opens on", "Closes on", **Save period**, and "Students see: …". | Look | | |
+| RG-02 | Admin | Set Opens on = 5 days ahead, Closes on = tomorrow, **Save period**. | Red message: the closing date must be on or after the opening date. Nothing saved. | Demo | | |
+| RG-03 | Admin | Opens on = 3 days ago, Closes on = 10 days ahead, Open, **Save period**. | "Students see: Registration is open until … (10 days left)." in green. | Demo | | |
+| RG-04 | Student | Sign in (same browser), open Dashboard and My Registration. | The same green banner at the top of both pages. | Demo | | |
+| RG-05 | Admin | Closes on = tomorrow → Save. Then today → Save. | Yellow: "closes tomorrow, …", then "closes today at 11:59 PM…". | Demo | | |
+| RG-06 | Admin | Set **Closed** → Save. Student: reload Dashboard. | Red banner "Registration is closed." with "(Demo: … you can still submit.)" | Demo | | |
+| RG-07 | Student | With the red banner, submit an application. | It is still accepted (the demo never blocks the real button). | Real | | |
+| RG-08 | Any | **Reset demo data**. | The banner disappears. | Demo | | |
+
 ## Known limits of version 1
 
 - Demo data lives only in the browser where it was made. For example, an announcement "posted" by the admin only shows for a student signed in **in the same browser**.
