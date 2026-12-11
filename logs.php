@@ -97,8 +97,35 @@ render_header('Audit Logs', 'logs');
             <p>No audit log entries match your filter.</p>
         </div>
     <?php else: ?>
+        <?php /* Quick filters: run in the browser (ui.js) on the rows below only. No name attributes: nothing is sent to the server. */ ?>
+        <div class="filter-bar log-tools" data-log-tools hidden>
+            <div class="filter-field">
+                <label for="log-from">From date</label>
+                <input type="date" id="log-from">
+            </div>
+            <div class="filter-field">
+                <label for="log-to">To date</label>
+                <input type="date" id="log-to">
+            </div>
+            <div class="filter-field">
+                <label for="log-user">User</label>
+                <select id="log-user">
+                    <option value="">All users</option>
+                </select>
+            </div>
+            <div class="filter-field filter-search">
+                <label for="log-search">Search details</label>
+                <input type="search" id="log-search" placeholder="Name, student no., course…">
+            </div>
+            <div class="filter-actions log-tools-actions">
+                <button type="button" class="btn btn-secondary btn-sm" data-log-clear>Clear</button>
+                <button type="button" class="btn btn-primary btn-sm" data-log-csv>Download CSV</button>
+            </div>
+            <p class="log-tools-count" data-log-count aria-live="polite"></p>
+        </div>
+
         <div class="table-responsive">
-            <table>
+            <table data-log-table>
                 <thead>
                     <tr>
                         <th>Timestamp</th>
@@ -119,7 +146,7 @@ render_header('Audit Logs', 'logs');
                             $target .= ' #' . (int)$log['target_id'];
                         }
                         ?>
-                        <tr>
+                        <tr data-date="<?= e(date('Y-m-d', strtotime($log['created_at']))) ?>" data-actor="<?= e($actor) ?>">
                             <td><?= e(date('M j, Y g:i A', strtotime($log['created_at']))) ?></td>
                             <td><?= e($actor) ?></td>
                             <td>
@@ -133,6 +160,9 @@ render_header('Audit Logs', 'logs');
                     <?php endforeach; ?>
                 </tbody>
             </table>
+        </div>
+        <div class="empty-state" data-log-empty hidden>
+            <p>No events on this page match these filters. Press <strong>Clear</strong> to see them all again.</p>
         </div>
     <?php endif; ?>
 </section>

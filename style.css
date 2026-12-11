@@ -657,6 +657,28 @@ textarea:disabled {
     gap: 0.5rem;
 }
 
+/* Audit logs quick filters (ui.js) */
+.log-tools {
+    align-items: flex-end;
+}
+
+.log-tools label {
+    font-size: 0.8rem;
+    color: var(--text-muted);
+}
+
+.log-tools-count {
+    flex-basis: 100%;
+    margin: 0;
+    font-size: 0.82rem;
+    color: var(--text-muted);
+}
+
+.log-tools[hidden],
+.table-responsive[hidden] {
+    display: none;
+}
+
 /* Tables */
 .table-responsive {
     width: 100%;
