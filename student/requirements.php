@@ -144,7 +144,11 @@ render_header('My Requirements', 'student_requirements');
 
                 <div class="form-group">
                     <label for="document_file">Document File (PDF, JPG, PNG · max 5 MB)</label>
-                    <input type="file" id="document_file" name="document_file" accept=".pdf,.jpg,.jpeg,.png" required>
+                    <?php /* ui.js turns this into a drag-and-drop area and checks the file first:
+                             type from accept, hard limit from max_document_bytes(), and a warning above
+                             data-warn-bytes (2 MB = PHP upload_max_filesize today, issue B1; delete it once B1 is fixed). */ ?>
+                    <input type="file" id="document_file" name="document_file" accept=".pdf,.jpg,.jpeg,.png" required
+                           data-max-bytes="<?= (int)max_document_bytes() ?>" data-warn-bytes="2097152">
                 </div>
 
                 <div class="form-actions form-full">

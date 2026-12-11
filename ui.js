@@ -1090,4 +1090,214 @@
         updateUnsavedWarning();
     });
     updateUnsavedWarning();
+
+    /*
+     * Drag-and-drop upload area for file boxes with data-max-bytes (student/requirements.php).
+     * The normal "Choose file" button stays inside it. Before upload the browser checks the type
+     * (from the accept list), that the file is not empty and not over data-max-bytes, and warns
+     * (without blocking) above data-warn-bytes. The server still checks the real file content.
+     */
+    function formatBytes(bytes) {
+        if (bytes >= 1024 * 1024) {
+            return (bytes / (1024 * 1024)).toFixed(1).replace(/\.0$/, '') + ' MB';
+        }
+        return Math.max(1, Math.round(bytes / 1024)) + ' KB';
+    }
+
+    function dragHasFiles(event) {
+        return !!event.dataTransfer && Array.prototype.indexOf.call(event.dataTransfer.types || [], 'Files') !== -1;
+    }
+
+    var dropInputs = document.querySelectorAll('input[type="file"][data-max-bytes]');
+    dropInputs.forEach(function (input) {
+        var maxBytes = parseInt(input.getAttribute('data-max-bytes'), 10) || 0;
+        var warnBytes = parseInt(input.getAttribute('data-warn-bytes'), 10) || 0;
+        var allowed = (input.getAttribute('accept') || '').split(',').map(function (ext) {
+            return ext.trim().toLowerCase();
+        }).filter(Boolean);
+        var allowedNames = allowed.map(function (ext) {
+            return ext.replace('.', '').toUpperCase();
+        }).filter(function (name, index, list) {
+            return name !== 'JPEG' && list.indexOf(name) === index;
+        });
+        var allowedText = allowedNames.length > 1
+            ? allowedNames.slice(0, -1).join(', ') + ' or ' + allowedNames[allowedNames.length - 1]
+            : allowedNames.join('');
+
+        var zone = document.createElement('div');
+        zone.className = 'drop-zone';
+        var hint = document.createElement('p');
+        hint.className = 'drop-hint';
+        hint.textContent = 'Drag a file here, or use the button below.';
+        var limits = document.createElement('p');
+        limits.className = 'drop-limits';
+        limits.textContent = allowedText + (maxBytes ? ' · up to ' + formatBytes(maxBytes) : '');
+        var chosen = document.createElement('div');
+        chosen.className = 'drop-chosen';
+        chosen.hidden = true;
+        var message = document.createElement('p');
+        message.className = 'drop-message';
+        message.id = (input.id || 'file') + '-check';
+        message.setAttribute('aria-live', 'polite');
+        message.hidden = true;
+        input.parentNode.insertBefore(zone, input);
+        zone.appendChild(hint);
+        zone.appendChild(input);
+        zone.appendChild(limits);
+        zone.appendChild(chosen);
+        zone.appendChild(message);
+        input.setAttribute('aria-describedby', message.id);
+
+        var previewUrl = null;
+        var extraDropped = 0;
+
+        var showMessage = function (text, kind) {
+            message.textContent = text;
+            message.className = 'drop-message is-' + kind;
+            message.hidden = text === '';
+        };
+
+        var problemWith = function (file) {
+            var name = file.name || 'This file';
+            var dot = name.lastIndexOf('.');
+            var ext = dot >= 0 ? name.slice(dot).toLowerCase() : '';
+            if (allowed.length && allowed.indexOf(ext) === -1) {
+                if (ext === '.heic' || ext === '.heif') {
+                    return 'iPhone photos (HEIC) cannot be uploaded. Save or share the photo as JPG (or take a screenshot of it), then upload that.';
+                }
+                return '"' + name + '" is not a ' + allowedText + ' file. Please choose a ' + allowedText + ' file.';
+            }
+            if (file.size === 0) {
+                return '"' + name + '" is empty (0 bytes). Please choose the file again.';
+            }
+            if (maxBytes && file.size > maxBytes) {
+                return '"' + name + '" is ' + formatBytes(file.size) + ', over the ' + formatBytes(maxBytes)
+                    + ' limit. Scan it at a lower quality or save a smaller copy, then try again.';
+            }
+            return '';
+        };
+
+        var useChosenFile = function () {
+            chosen.textContent = '';
+            chosen.hidden = true;
+            if (previewUrl) {
+                URL.revokeObjectURL(previewUrl);
+                previewUrl = null;
+            }
+            zone.classList.remove('has-file', 'has-error');
+            var file = input.files && input.files[0];
+            if (!file) {
+                showMessage('', 'ok');
+                return;
+            }
+            var problem = problemWith(file);
+            if (problem) {
+                input.value = '';
+                zone.classList.add('has-error');
+                showMessage(problem, 'error');
+                return;
+            }
+            zone.classList.add('has-file');
+            if (/^image\/(jpeg|png)$/.test(file.type) && window.URL && URL.createObjectURL) {
+                previewUrl = URL.createObjectURL(file);
+                var thumb = document.createElement('img');
+                thumb.className = 'drop-thumb';
+                thumb.alt = '';
+                // A picture the browser cannot open is probably damaged; the server would refuse it too.
+                thumb.addEventListener('error', function () {
+                    var tile = document.createElement('span');
+                    tile.className = 'drop-icon';
+                    tile.setAttribute('aria-hidden', 'true');
+                    tile.textContent = (file.name.split('.').pop() || 'IMG').toUpperCase().slice(0, 4);
+                    if (thumb.parentNode) {
+                        thumb.parentNode.replaceChild(tile, thumb);
+                    }
+                    showMessage('This picture could not be opened here, so it may be damaged and the server may refuse it. If so, take the photo or scan again.', 'warn');
+                });
+                thumb.src = previewUrl;
+                chosen.appendChild(thumb);
+            } else {
+                var icon = document.createElement('span');
+                icon.className = 'drop-icon';
+                icon.setAttribute('aria-hidden', 'true');
+                icon.textContent = (file.name.split('.').pop() || 'FILE').toUpperCase().slice(0, 4);
+                chosen.appendChild(icon);
+            }
+            var info = document.createElement('span');
+            info.className = 'drop-file';
+            var fileName = document.createElement('strong');
+            fileName.textContent = file.name;
+            info.appendChild(fileName);
+            info.appendChild(document.createTextNode(' · ' + formatBytes(file.size)));
+            chosen.appendChild(info);
+            chosen.hidden = false;
+
+            var note = extraDropped > 0 ? ' Only this one was used: upload one file at a time.' : '';
+            extraDropped = 0;
+            if (warnBytes && file.size > warnBytes) {
+                showMessage('This file is ' + formatBytes(file.size) + '. Right now the server may refuse files over '
+                    + formatBytes(warnBytes) + '. If the upload fails, save a smaller copy.' + note, 'warn');
+            } else {
+                showMessage('Ready. Press "Upload Requirement" to send it.' + note, 'ok');
+            }
+        };
+        input.addEventListener('change', useChosenFile);
+
+        var dragDepth = 0;
+        zone.addEventListener('dragenter', function (event) {
+            if (dragHasFiles(event)) {
+                event.preventDefault();
+                dragDepth += 1;
+                zone.classList.add('is-over');
+            }
+        });
+        zone.addEventListener('dragover', function (event) {
+            if (dragHasFiles(event)) {
+                event.preventDefault();
+                event.dataTransfer.dropEffect = 'copy';
+            }
+        });
+        zone.addEventListener('dragleave', function () {
+            dragDepth = Math.max(0, dragDepth - 1);
+            if (dragDepth === 0) {
+                zone.classList.remove('is-over');
+            }
+        });
+        zone.addEventListener('drop', function (event) {
+            if (!dragHasFiles(event)) {
+                return;
+            }
+            event.preventDefault();
+            dragDepth = 0;
+            zone.classList.remove('is-over');
+            var files = event.dataTransfer.files;
+            if (!files || files.length === 0) {
+                return;
+            }
+            try {
+                var picked = new DataTransfer();
+                picked.items.add(files[0]);
+                input.files = picked.files;
+            } catch (error) {
+                showMessage('This browser cannot take dropped files here. Please use the button instead.', 'error');
+                return;
+            }
+            extraDropped = files.length - 1;
+            input.dispatchEvent(new Event('change', { bubbles: true }));
+        });
+    });
+
+    // On a page with an upload area, a file dropped anywhere else must not open in the browser (and leave the page).
+    if (dropInputs.length > 0) {
+        ['dragover', 'drop'].forEach(function (type) {
+            window.addEventListener(type, function (event) {
+                if (dragHasFiles(event) && !(event.target instanceof Element && event.target.closest('.drop-zone'))) {
+                    event.preventDefault();
+                    if (type === 'dragover') {
+                        event.dataTransfer.dropEffect = 'none';
+                    }
+                }
+            });
+        });
+    }
 })();

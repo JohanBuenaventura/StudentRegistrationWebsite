@@ -1113,6 +1113,100 @@ tbody tr:last-child td {
     font-weight: 600;
 }
 
+/* Drag-and-drop upload area (ui.js, student/requirements.php) */
+.drop-zone {
+    padding: 1rem;
+    border: 2px dashed #cdbfc3;
+    border-radius: var(--radius);
+    background: var(--surface-muted);
+    text-align: center;
+    transition: border-color 0.15s ease, background-color 0.15s ease;
+}
+
+.drop-zone.is-over {
+    border-color: var(--primary);
+    background: var(--primary-soft);
+}
+
+.drop-zone.has-file {
+    border-style: solid;
+    border-color: var(--success-border);
+}
+
+.drop-zone.has-error {
+    border-color: var(--danger-border);
+    background: var(--danger-bg);
+}
+
+.drop-zone input[type="file"] {
+    max-width: 100%;
+}
+
+.drop-hint {
+    margin: 0 0 0.55rem;
+    font-weight: 600;
+}
+
+.drop-limits {
+    margin: 0.55rem 0 0;
+    color: var(--text-muted);
+    font-size: 0.8rem;
+}
+
+.drop-chosen {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 0.6rem;
+    margin-top: 0.75rem;
+}
+
+.drop-thumb {
+    width: 56px;
+    height: 56px;
+    object-fit: cover;
+    border: 1px solid var(--border);
+    border-radius: var(--radius-sm);
+}
+
+.drop-icon {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    flex: none;
+    width: 44px;
+    height: 56px;
+    border-radius: var(--radius-sm);
+    background: var(--primary);
+    color: #ffffff;
+    font-size: 0.72rem;
+    font-weight: 700;
+}
+
+.drop-file {
+    font-size: 0.88rem;
+    text-align: left;
+    overflow-wrap: anywhere;
+}
+
+.drop-message {
+    margin: 0.6rem 0 0;
+    font-size: 0.85rem;
+    font-weight: 600;
+}
+
+.drop-message.is-ok {
+    color: var(--success-text);
+}
+
+.drop-message.is-warn {
+    color: var(--warning-text);
+}
+
+.drop-message.is-error {
+    color: var(--danger-text);
+}
+
 /* Character counter near the length limit (ui.js) */
 .char-count {
     display: block;
