@@ -70,4 +70,46 @@
             event.preventDefault();
         }
     });
+
+    // Reports: a small bar and a share (%) next to each number in tables marked data-bars.
+    // The numbers come from the table itself; the last cell of each row holds the count.
+    document.querySelectorAll('table[data-bars]').forEach(function (table) {
+        var cells = Array.prototype.map.call(table.querySelectorAll('tbody tr'), function (row) {
+            return row.cells[row.cells.length - 1];
+        }).filter(Boolean);
+        var values = cells.map(function (cell) {
+            return Math.max(0, parseInt(cell.textContent.replace(/[^0-9]/g, ''), 10) || 0);
+        });
+        var max = Math.max.apply(null, values.concat([0]));
+        var total = values.reduce(function (sum, value) { return sum + value; }, 0);
+
+        cells.forEach(function (cell, i) {
+            var wrap = document.createElement('div');
+            wrap.className = 'bar-cell';
+
+            var track = document.createElement('span');
+            track.className = 'bar-track';
+            track.setAttribute('aria-hidden', 'true');
+            var fill = document.createElement('span');
+            fill.className = 'bar-fill';
+            fill.style.width = (max > 0 ? (values[i] / max) * 100 : 0) + '%';
+            track.appendChild(fill);
+
+            var count = document.createElement('span');
+            count.className = 'bar-count';
+            while (cell.firstChild) {
+                count.appendChild(cell.firstChild);
+            }
+
+            var share = document.createElement('small');
+            share.className = 'bar-share';
+            share.textContent = (total > 0 ? Math.round((values[i] / total) * 100) : 0) + '%';
+
+            wrap.appendChild(track);
+            wrap.appendChild(count);
+            wrap.appendChild(share);
+            cell.appendChild(wrap);
+        });
+        table.classList.add('has-bars');
+    });
 })();

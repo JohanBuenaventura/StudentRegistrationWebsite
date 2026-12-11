@@ -132,7 +132,7 @@ render_header('Enrollment Reports', 'reports');
     <section class="card">
         <h2 class="section-subtitle">Enrollment by Course</h2>
         <div class="table-responsive">
-            <table>
+            <table data-bars>
                 <thead><tr><th>Program</th><th>Students</th></tr></thead>
                 <tbody>
                     <?php foreach ($byCourse as $row): ?>
@@ -146,7 +146,7 @@ render_header('Enrollment Reports', 'reports');
     <section class="card">
         <h2 class="section-subtitle">Enrollment by Campus</h2>
         <div class="table-responsive">
-            <table>
+            <table data-bars>
                 <thead><tr><th>Campus</th><th>Students</th></tr></thead>
                 <tbody>
                     <?php foreach ($byCampus as $row): ?>
@@ -160,7 +160,7 @@ render_header('Enrollment Reports', 'reports');
     <section class="card">
         <h2 class="section-subtitle">Enrollment by Year Level</h2>
         <div class="table-responsive">
-            <table>
+            <table data-bars>
                 <thead><tr><th>Year Level</th><th>Students</th></tr></thead>
                 <tbody>
                     <?php foreach ($byYear as $row): ?>
@@ -174,7 +174,7 @@ render_header('Enrollment Reports', 'reports');
     <section class="card">
         <h2 class="section-subtitle">Enrollment by School Year &amp; Semester</h2>
         <div class="table-responsive" style="margin-bottom:1rem;">
-            <table>
+            <table data-bars>
                 <thead><tr><th>School Year</th><th>Students</th></tr></thead>
                 <tbody>
                     <?php foreach ($bySchoolYear as $row): ?>
@@ -184,7 +184,7 @@ render_header('Enrollment Reports', 'reports');
             </table>
         </div>
         <div class="table-responsive">
-            <table>
+            <table data-bars>
                 <thead><tr><th>Semester</th><th>Students</th></tr></thead>
                 <tbody>
                     <?php foreach ($bySemester as $row): ?>

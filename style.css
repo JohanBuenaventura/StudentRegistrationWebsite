@@ -1029,6 +1029,61 @@ tbody tr:last-child td {
     gap: 1.25rem;
 }
 
+/* Report tables with bars (added by ui.js on tables marked data-bars) */
+table.has-bars td:first-child {
+    white-space: normal;
+}
+
+table.has-bars th:last-child,
+table.has-bars td:last-child {
+    width: 50%;
+}
+
+.bar-cell {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+}
+
+.bar-track {
+    flex: 1 1 auto;
+    min-width: 40px;
+    height: 10px;
+    border-radius: 999px;
+    background: var(--primary-soft);
+    overflow: hidden;
+}
+
+.bar-fill {
+    display: block;
+    height: 100%;
+    min-width: 0;
+    border-radius: 999px;
+    background: var(--primary);
+}
+
+.bar-count {
+    min-width: 2.5ch;
+    text-align: right;
+    font-variant-numeric: tabular-nums;
+}
+
+.bar-share {
+    min-width: 4ch;
+    color: var(--text-muted);
+    font-size: 0.78rem;
+    text-align: right;
+    font-variant-numeric: tabular-nums;
+}
+
+@media print {
+    .bar-track,
+    .bar-fill {
+        -webkit-print-color-adjust: exact;
+        print-color-adjust: exact;
+    }
+}
+
 .header-actions {
     display: flex;
     align-items: center;
