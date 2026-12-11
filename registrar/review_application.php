@@ -444,7 +444,7 @@ render_header('Review Application', 'registrar_applications');
             <div class="form-actions form-full">
                 <button type="submit" name="decision" value="under_review" class="btn btn-secondary">Mark Under Review</button>
                 <button type="submit" name="decision" value="request_correction" class="btn btn-secondary">Request Correction</button>
-                <button type="submit" name="decision" value="approve" class="btn btn-edit" data-confirm="Approve this application and enroll student?">Approve &amp; Enroll</button>
+                <button type="submit" name="decision" value="approve" class="btn btn-edit" data-confirm="Approve this application and enroll student?" data-doc-check>Approve &amp; Enroll</button>
                 <button type="submit" name="decision" value="reject" class="btn btn-danger" data-confirm="Reject this application?">Reject</button>
             </div>
         </form>
@@ -475,7 +475,7 @@ render_header('Review Application', 'registrar_applications');
                 </thead>
                 <tbody>
                     <?php foreach ($documents as $doc): ?>
-                        <tr>
+                        <tr data-doc-status="<?= e($doc['verification_status']) ?>">
                             <td><strong><?= e($doc['requirement_name'] ?? 'General Document') ?></strong></td>
                             <td>
                                 <?= e($doc['original_filename']) ?><br>

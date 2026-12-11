@@ -245,6 +245,48 @@
         });
     });
 
+    /*
+     * Review page: before "Approve & Enroll", say how many documents are not verified yet.
+     * Counts the document rows (tr[data-doc-status]) on the page, shows a note above the
+     * decision buttons, and adds the same warning to the Approve question.
+     */
+    var approveButton = document.querySelector('button[data-doc-check]');
+    if (approveButton) {
+        var docStatuses = Array.prototype.map.call(document.querySelectorAll('tr[data-doc-status]'), function (row) {
+            return row.getAttribute('data-doc-status');
+        });
+        var pendingDocs = docStatuses.filter(function (s) { return s === 'Pending'; }).length;
+        var rejectedDocs = docStatuses.filter(function (s) { return s === 'Rejected'; }).length;
+        var otherDocs = docStatuses.length - pendingDocs - rejectedDocs
+            - docStatuses.filter(function (s) { return s === 'Verified'; }).length;
+        var notVerified = pendingDocs + rejectedDocs + otherDocs;
+        var docWarning = '';
+        if (docStatuses.length === 0) {
+            docWarning = 'No documents have been uploaded for this application yet.';
+        } else if (notVerified > 0) {
+            var parts = [];
+            if (pendingDocs) { parts.push(pendingDocs + ' pending'); }
+            if (rejectedDocs) { parts.push(rejectedDocs + ' rejected'); }
+            if (otherDocs) { parts.push(otherDocs + ' other'); }
+            docWarning = notVerified + ' of ' + docStatuses.length + ' uploaded document'
+                + (docStatuses.length === 1 ? ' is' : 's are') + ' not verified yet (' + parts.join(', ') + ').';
+        }
+        if (docWarning) {
+            var note = document.createElement('p');
+            note.className = 'doc-check-note form-full';
+            note.setAttribute('role', 'status');
+            note.textContent = docWarning + (docStatuses.length === 0
+                ? ' Ask the student to upload them first.'
+                : ' Check the documents below before approving.');
+            var actionsRow = approveButton.closest('.form-actions');
+            if (actionsRow) {
+                actionsRow.parentNode.insertBefore(note, actionsRow);
+            }
+            approveButton.setAttribute('data-confirm', 'Warning: ' + docWarning
+                + '\n\nApprove this application and enroll the student anyway?');
+        }
+    }
+
     // Reports: a small bar and a share (%) next to each number in tables marked data-bars.
     // The numbers come from the table itself; the last cell of each row holds the count.
     document.querySelectorAll('table[data-bars]').forEach(function (table) {

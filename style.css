@@ -528,6 +528,19 @@ textarea:disabled {
     margin-top: 0.5rem;
 }
 
+/* Review page: "documents not verified yet" note above the decision buttons (ui.js) */
+.doc-check-note {
+    margin: 0.25rem 0 0;
+    padding: 0.65rem 0.85rem;
+    border: 1px solid var(--warning-border);
+    border-left-width: 4px;
+    border-radius: var(--radius-sm);
+    background: var(--warning-bg);
+    color: var(--warning-text);
+    font-size: 0.88rem;
+    font-weight: 600;
+}
+
 .helper-note {
     margin: 1rem 0 0;
     font-size: 0.85rem;
