@@ -203,6 +203,12 @@ localStorage.setItem('wmsu-session-ping', Date.now() - 22 * 60 * 1000)
 | RQ-03 | Student | Choose a new file, press **Upload Requirement**. | The new file is added (Pending). The old one is still listed. | Real | | |
 | RQ-04 | Registrar → Student | Registrar verifies a document. Student reloads Requirements. | That row has no Replace button. | Look | | |
 | RQ-05 | Student | Pick an Approved or Rejected application at the top. | No upload form and no Replace buttons. | Look | | |
+| RQ-06 | Student | On a Pending or Rejected file, press **Remove** (it has a **DEMO** tag) → **Cancel**. | Nothing changes. | Demo | | |
+| RQ-07 | Student | Press **Remove** → **Remove**. | The row disappears. A message says it was removed. Above the table: "1 removed file hidden. Undo". | Demo | | |
+| RQ-08 | Student | Reload the page. | The file stays hidden. | Demo | | |
+| RQ-09 | Registrar | Open that student's application in Review. | The file is **still listed** (the demo only hides it in the student's browser). | Demo | | |
+| RQ-10 | Student | Press **Undo**. | The file is back. | Demo | | |
+| RQ-11 | Student | A **Verified** file. | No Remove button. | Look | | |
 
 ---
 
