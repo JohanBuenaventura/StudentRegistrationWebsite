@@ -416,6 +416,9 @@ render_header('Review Application', 'registrar_applications');
                     type="text"
                     id="assigned_student_no"
                     name="assigned_student_no"
+                    maxlength="30"
+                    autocomplete="off"
+                    spellcheck="false"
                     placeholder="Auto-generated if left blank"
                     value="<?= e($application['student_no'] ?? '') ?>"
                 >
@@ -437,6 +440,7 @@ render_header('Review Application', 'registrar_applications');
                     type="text"
                     id="registrar_remarks"
                     name="registrar_remarks"
+                    maxlength="255"
                     value="<?= e($application['registrar_remarks'] ?? '') ?>"
                 >
             </div>
@@ -497,7 +501,7 @@ render_header('Review Application', 'registrar_applications');
                                     <input type="hidden" name="application_id" value="<?= (int)$appId ?>">
                                     <input type="hidden" name="form_type" value="document_review">
                                     <input type="hidden" name="document_id" value="<?= (int)$doc['id'] ?>">
-                                    <input type="text" name="rejection_remarks" placeholder="Remarks if rejecting..." value="<?= e($doc['rejection_remarks'] ?? '') ?>" class="doc-remark-input">
+                                    <input type="text" name="rejection_remarks" maxlength="255" placeholder="Remarks if rejecting..." value="<?= e($doc['rejection_remarks'] ?? '') ?>" class="doc-remark-input">
                                     <button type="submit" name="doc_decision" value="Verified" class="btn btn-edit btn-sm">Verify</button>
                                     <button type="submit" name="doc_decision" value="Rejected" class="btn btn-danger btn-sm">Reject</button>
                                 </form>

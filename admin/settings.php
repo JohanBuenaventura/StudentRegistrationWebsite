@@ -105,7 +105,7 @@ render_header('Registration Settings', 'admin_settings');
             <input type="hidden" name="action" value="add_term">
             <div class="form-group">
                 <label for="label">School Year (YYYY-YYYY)</label>
-                <input type="text" id="label" name="label" placeholder="e.g. 2027-2028" required>
+                <input type="text" id="label" name="label" maxlength="9" placeholder="e.g. 2027-2028" required>
             </div>
             <div class="form-group">
                 <label for="semester">Default Semester</label>
@@ -162,11 +162,11 @@ render_header('Registration Settings', 'admin_settings');
             <input type="hidden" name="action" value="add_requirement">
             <div class="form-group">
                 <label for="code">Code</label>
-                <input type="text" id="code" name="code" placeholder="e.g. MED_CERT" required>
+                <input type="text" id="code" name="code" maxlength="30" autocapitalize="characters" spellcheck="false" placeholder="e.g. MED_CERT" required>
             </div>
             <div class="form-group">
                 <label for="name">Document Name</label>
-                <input type="text" id="name" name="name" placeholder="e.g. Medical Certificate" required>
+                <input type="text" id="name" name="name" maxlength="120" placeholder="e.g. Medical Certificate" required>
             </div>
             <div class="form-group">
                 <label for="applies_to">Applies To</label>
@@ -178,7 +178,7 @@ render_header('Registration Settings', 'admin_settings');
             </div>
             <div class="form-group">
                 <label for="description">Description</label>
-                <input type="text" id="description" name="description">
+                <input type="text" id="description" name="description" maxlength="255">
             </div>
             <div class="form-group form-full">
                 <label class="checkbox-row">

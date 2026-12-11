@@ -937,4 +937,38 @@
             }
         }, 1000);
     }
+
+    /*
+     * Character counter for long text boxes. maxlength (from the database column size) stops typing
+     * at the limit; this shows "90 / 100 characters" once the text gets close, so it is clear why.
+     * Only for boxes that allow 50 or more characters, never for passwords.
+     */
+    document.addEventListener('input', function (event) {
+        var field = event.target;
+        if (!(field instanceof HTMLInputElement || field instanceof HTMLTextAreaElement) || field.type === 'password') {
+            return;
+        }
+        var max = parseInt(field.getAttribute('maxlength'), 10);
+        if (!max || max < 50) {
+            return;
+        }
+        var counter = field.nextElementSibling && field.nextElementSibling.classList.contains('char-count')
+            ? field.nextElementSibling
+            : null;
+        var length = field.value.length;
+        if (length < Math.floor(max * 0.8)) {
+            if (counter) {
+                counter.hidden = true;
+            }
+            return;
+        }
+        if (!counter) {
+            counter = document.createElement('small');
+            counter.className = 'char-count';
+            field.insertAdjacentElement('afterend', counter);
+        }
+        counter.hidden = false;
+        counter.classList.toggle('is-full', length >= max);
+        counter.textContent = length + ' / ' + max + ' characters' + (length >= max ? ' (limit reached)' : '');
+    });
 })();

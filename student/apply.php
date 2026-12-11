@@ -418,15 +418,15 @@ render_header('Online Registration', 'student_apply');
             <div class="form-grid">
                 <div class="form-group">
                     <label for="full_name">Full Name *</label>
-                    <input type="text" id="full_name" name="full_name" value="<?= e($formData['full_name']) ?>" required>
+                    <input type="text" id="full_name" name="full_name" maxlength="100" autocomplete="name" value="<?= e($formData['full_name']) ?>" required>
                 </div>
                 <div class="form-group">
                     <label for="email">Email Address *</label>
-                    <input type="email" id="email" name="email" value="<?= e($formData['email']) ?>" required>
+                    <input type="email" id="email" name="email" maxlength="100" autocomplete="email" value="<?= e($formData['email']) ?>" required>
                 </div>
                 <div class="form-group">
                     <label for="date_of_birth">Date of Birth</label>
-                    <input type="date" id="date_of_birth" name="date_of_birth" value="<?= e($formData['date_of_birth']) ?>" <?= $validationRules['require_dob_on_submit'] ? 'data-submit-required' : '' ?>>
+                    <input type="date" id="date_of_birth" name="date_of_birth" autocomplete="bday" value="<?= e($formData['date_of_birth']) ?>" <?= $validationRules['require_dob_on_submit'] ? 'data-submit-required' : '' ?>>
                 </div>
                 <div class="form-group">
                     <label for="sex">Sex</label>
@@ -438,11 +438,11 @@ render_header('Online Registration', 'student_apply');
                 </div>
                 <div class="form-group">
                     <label for="contact_no">Contact Number</label>
-                    <input type="text" id="contact_no" name="contact_no" placeholder="e.g. 09171234567" value="<?= e($formData['contact_no']) ?>" <?= $validationRules['require_contact_on_submit'] ? 'data-submit-required' : '' ?>>
+                    <input type="text" id="contact_no" name="contact_no" maxlength="30" inputmode="tel" autocomplete="tel" placeholder="e.g. 09171234567" value="<?= e($formData['contact_no']) ?>" <?= $validationRules['require_contact_on_submit'] ? 'data-submit-required' : '' ?>>
                 </div>
                 <div class="form-group form-full">
                     <label for="address">Complete Address</label>
-                    <input type="text" id="address" name="address" placeholder="Street, Barangay, City/Municipality, Province" value="<?= e($formData['address']) ?>" <?= $validationRules['require_address_on_submit'] ? 'data-submit-required' : '' ?>>
+                    <input type="text" id="address" name="address" maxlength="255" autocomplete="street-address" placeholder="Street, Barangay, City/Municipality, Province" value="<?= e($formData['address']) ?>" <?= $validationRules['require_address_on_submit'] ? 'data-submit-required' : '' ?>>
                 </div>
             </div>
         </div>
@@ -461,11 +461,11 @@ render_header('Online Registration', 'student_apply');
                 </div>
                 <div class="form-group" id="studentNoGroup">
                     <label for="student_no">Existing Student Number (Returning Students)</label>
-                    <input type="text" id="student_no" name="student_no" placeholder="e.g. 2025-0012" value="<?= e($formData['student_no']) ?>" <?= $validationRules['require_student_no_for_returning'] ? 'data-submit-required="classification=Returning"' : '' ?>>
+                    <input type="text" id="student_no" name="student_no" maxlength="30" spellcheck="false" placeholder="e.g. 2025-0012" value="<?= e($formData['student_no']) ?>" <?= $validationRules['require_student_no_for_returning'] ? 'data-submit-required="classification=Returning"' : '' ?>>
                 </div>
                 <div class="form-group">
                     <label for="school_year">School Year</label>
-                    <input type="text" id="school_year" name="school_year" value="<?= e($formData['school_year']) ?>" pattern="\d{4}-\d{4}" required>
+                    <input type="text" id="school_year" name="school_year" maxlength="9" value="<?= e($formData['school_year']) ?>" pattern="\d{4}-\d{4}" required>
                 </div>
                 <div class="form-group">
                     <label for="semester">Semester</label>
@@ -511,19 +511,19 @@ render_header('Online Registration', 'student_apply');
             <div class="form-grid">
                 <div class="form-group">
                     <label for="guardian_name">Parent / Guardian Full Name</label>
-                    <input type="text" id="guardian_name" name="guardian_name" value="<?= e($formData['guardian_name']) ?>" <?= $validationRules['require_guardian_on_submit'] ? 'data-submit-required' : '' ?>>
+                    <input type="text" id="guardian_name" name="guardian_name" maxlength="100" autocomplete="off" value="<?= e($formData['guardian_name']) ?>" <?= $validationRules['require_guardian_on_submit'] ? 'data-submit-required' : '' ?>>
                 </div>
                 <div class="form-group">
                     <label for="guardian_relationship">Relationship</label>
-                    <input type="text" id="guardian_relationship" name="guardian_relationship" placeholder="e.g. Mother, Father, Guardian" value="<?= e($formData['guardian_relationship']) ?>" <?= $validationRules['require_guardian_on_submit'] ? 'data-submit-required' : '' ?>>
+                    <input type="text" id="guardian_relationship" name="guardian_relationship" maxlength="50" placeholder="e.g. Mother, Father, Guardian" value="<?= e($formData['guardian_relationship']) ?>" <?= $validationRules['require_guardian_on_submit'] ? 'data-submit-required' : '' ?>>
                 </div>
                 <div class="form-group">
                     <label for="guardian_contact">Guardian Contact Number</label>
-                    <input type="text" id="guardian_contact" name="guardian_contact" value="<?= e($formData['guardian_contact']) ?>" <?= $validationRules['require_guardian_on_submit'] ? 'data-submit-required' : '' ?>>
+                    <input type="text" id="guardian_contact" name="guardian_contact" maxlength="30" inputmode="tel" autocomplete="off" value="<?= e($formData['guardian_contact']) ?>" <?= $validationRules['require_guardian_on_submit'] ? 'data-submit-required' : '' ?>>
                 </div>
                 <div class="form-group">
                     <label for="guardian_address">Guardian Address</label>
-                    <input type="text" id="guardian_address" name="guardian_address" value="<?= e($formData['guardian_address']) ?>">
+                    <input type="text" id="guardian_address" name="guardian_address" maxlength="255" autocomplete="off" value="<?= e($formData['guardian_address']) ?>">
                 </div>
             </div>
         </div>
@@ -534,23 +534,23 @@ render_header('Online Registration', 'student_apply');
             <div class="form-grid">
                 <div class="form-group">
                     <label for="prev_school_name">Previous School Name</label>
-                    <input type="text" id="prev_school_name" name="prev_school_name" value="<?= e($formData['prev_school_name']) ?>" <?= $validationRules['require_previous_school_on_submit'] ? 'data-submit-required' : '' ?>>
+                    <input type="text" id="prev_school_name" name="prev_school_name" maxlength="150" value="<?= e($formData['prev_school_name']) ?>" <?= $validationRules['require_previous_school_on_submit'] ? 'data-submit-required' : '' ?>>
                 </div>
                 <div class="form-group">
                     <label for="prev_grade_level">Last Grade / Year Level Completed</label>
-                    <input type="text" id="prev_grade_level" name="prev_grade_level" placeholder="e.g. Grade 12 / 2nd Year" value="<?= e($formData['prev_grade_level']) ?>">
+                    <input type="text" id="prev_grade_level" name="prev_grade_level" maxlength="50" placeholder="e.g. Grade 12 / 2nd Year" value="<?= e($formData['prev_grade_level']) ?>">
                 </div>
                 <div class="form-group">
                     <label for="prev_track_program">Track / Strand / Previous Program</label>
-                    <input type="text" id="prev_track_program" name="prev_track_program" placeholder="e.g. STEM, TVL, BSIT" value="<?= e($formData['prev_track_program']) ?>">
+                    <input type="text" id="prev_track_program" name="prev_track_program" maxlength="120" placeholder="e.g. STEM, TVL, BSIT" value="<?= e($formData['prev_track_program']) ?>">
                 </div>
                 <div class="form-group">
                     <label for="prev_year_graduated">Year Completed / Graduated</label>
-                    <input type="text" id="prev_year_graduated" name="prev_year_graduated" placeholder="e.g. 2026" value="<?= e($formData['prev_year_graduated']) ?>">
+                    <input type="text" id="prev_year_graduated" name="prev_year_graduated" maxlength="10" inputmode="numeric" placeholder="e.g. 2026" value="<?= e($formData['prev_year_graduated']) ?>">
                 </div>
                 <div class="form-group">
                     <label for="prev_gwa">General Weighted Average (GWA)</label>
-                    <input type="text" id="prev_gwa" name="prev_gwa" placeholder="e.g. 90.5 or 1.75" value="<?= e($formData['prev_gwa']) ?>">
+                    <input type="text" id="prev_gwa" name="prev_gwa" maxlength="6" inputmode="decimal" placeholder="e.g. 90.5 or 1.75" value="<?= e($formData['prev_gwa']) ?>">
                 </div>
             </div>
         </div>

@@ -105,6 +105,9 @@ render_header('Sign In', 'login');
                 type="text"
                 id="username"
                 name="username"
+                maxlength="50"
+                autocapitalize="none"
+                spellcheck="false"
                 value="<?= e($usernameInput) ?>"
                 autocomplete="username"
                 required

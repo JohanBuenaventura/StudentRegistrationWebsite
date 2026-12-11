@@ -144,6 +144,8 @@ render_header('My Profile', 'student_profile');
                 type="text"
                 id="full_name"
                 name="full_name"
+                maxlength="100"
+                autocomplete="name"
                 value="<?= e($formData['full_name']) ?>"
                 required
             >
@@ -155,6 +157,8 @@ render_header('My Profile', 'student_profile');
                 type="email"
                 id="email"
                 name="email"
+                maxlength="100"
+                autocomplete="email"
                 value="<?= e($formData['email']) ?>"
                 required
             >

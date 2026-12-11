@@ -239,6 +239,9 @@ render_header('Courses', 'courses');
                     type="text"
                     id="code"
                     name="code"
+                    maxlength="20"
+                    autocapitalize="characters"
+                    spellcheck="false"
                     placeholder="e.g. BSCS"
                     value="<?= e($formData['code']) ?>"
                     required
@@ -251,6 +254,7 @@ render_header('Courses', 'courses');
                     type="text"
                     id="name"
                     name="name"
+                    maxlength="120"
                     placeholder="e.g. BS Computer Science"
                     value="<?= e($formData['name']) ?>"
                     required
@@ -263,6 +267,7 @@ render_header('Courses', 'courses');
                     type="text"
                     id="department"
                     name="department"
+                    maxlength="100"
                     placeholder="e.g. College of Computing Studies"
                     value="<?= e($formData['department']) ?>"
                     required

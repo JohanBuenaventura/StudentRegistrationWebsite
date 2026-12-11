@@ -1113,6 +1113,26 @@ tbody tr:last-child td {
     font-weight: 600;
 }
 
+/* Character counter near the length limit (ui.js) */
+.char-count {
+    display: block;
+    margin-top: 0.3rem;
+    color: var(--text-muted);
+    font-size: 0.78rem;
+    text-align: right;
+}
+
+.char-count.is-full {
+    color: var(--warning-text);
+    font-weight: 600;
+}
+
+.doc-verify-form .char-count {
+    flex-basis: 100%;
+    order: 10;
+    text-align: left;
+}
+
 /* Missing details in the registration form (ui.js) */
 .form-legend {
     margin: 0 0 1rem;

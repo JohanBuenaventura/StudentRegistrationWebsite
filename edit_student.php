@@ -200,6 +200,9 @@ render_header('Edit Student', 'students');
                 type="text"
                 id="student_no"
                 name="student_no"
+                maxlength="30"
+                autocomplete="off"
+                spellcheck="false"
                 value="<?= e($formData['student_no']) ?>"
                 required
             >
@@ -211,6 +214,8 @@ render_header('Edit Student', 'students');
                 type="text"
                 id="full_name"
                 name="full_name"
+                maxlength="100"
+                autocomplete="off"
                 value="<?= e($formData['full_name']) ?>"
                 required
             >
@@ -222,6 +227,8 @@ render_header('Edit Student', 'students');
                 type="email"
                 id="email"
                 name="email"
+                maxlength="100"
+                autocomplete="off"
                 value="<?= e($formData['email']) ?>"
                 required
             >
@@ -281,6 +288,7 @@ render_header('Edit Student', 'students');
                 type="text"
                 id="school_year"
                 name="school_year"
+                maxlength="9"
                 placeholder="e.g. 2026-2027"
                 value="<?= e($formData['school_year']) ?>"
                 required

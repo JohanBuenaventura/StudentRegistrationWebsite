@@ -140,15 +140,15 @@ render_header('User Management', 'admin_users');
 
             <div class="form-group">
                 <label for="username">Username</label>
-                <input type="text" id="username" name="username" value="<?= e($formData['username']) ?>" required>
+                <input type="text" id="username" name="username" maxlength="50" autocomplete="off" autocapitalize="none" spellcheck="false" value="<?= e($formData['username']) ?>" required>
             </div>
             <div class="form-group">
                 <label for="full_name">Full Name</label>
-                <input type="text" id="full_name" name="full_name" value="<?= e($formData['full_name']) ?>" required>
+                <input type="text" id="full_name" name="full_name" maxlength="100" autocomplete="off" value="<?= e($formData['full_name']) ?>" required>
             </div>
             <div class="form-group">
                 <label for="email">Email (Optional)</label>
-                <input type="email" id="email" name="email" value="<?= e($formData['email']) ?>">
+                <input type="email" id="email" name="email" maxlength="100" autocomplete="off" value="<?= e($formData['email']) ?>">
             </div>
             <div class="form-group">
                 <label for="role">Role</label>
@@ -159,7 +159,7 @@ render_header('User Management', 'admin_users');
             </div>
             <div class="form-group">
                 <label for="password">Password (min. 8 characters)</label>
-                <input type="password" id="password" name="password" required>
+                <input type="password" id="password" name="password" autocomplete="new-password" required>
             </div>
 
             <button type="submit" class="btn btn-primary btn-block">Create Account</button>

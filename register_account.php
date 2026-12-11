@@ -121,6 +121,8 @@ render_header('Student Sign Up', 'signup');
                 type="text"
                 id="full_name"
                 name="full_name"
+                maxlength="100"
+                autocomplete="name"
                 placeholder="e.g. Juan Dela Cruz"
                 value="<?= e($formData['full_name']) ?>"
                 required
@@ -134,6 +136,8 @@ render_header('Student Sign Up', 'signup');
                 type="email"
                 id="email"
                 name="email"
+                maxlength="100"
+                autocomplete="email"
                 placeholder="student@wmsu.edu.ph"
                 value="<?= e($formData['email']) ?>"
                 required
@@ -146,6 +150,9 @@ render_header('Student Sign Up', 'signup');
                 type="text"
                 id="username"
                 name="username"
+                maxlength="50"
+                autocapitalize="none"
+                spellcheck="false"
                 placeholder="e.g. juan.delacruz"
                 value="<?= e($formData['username']) ?>"
                 autocomplete="username"
