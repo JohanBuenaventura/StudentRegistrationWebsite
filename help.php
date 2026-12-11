@@ -54,7 +54,7 @@ render_header('Help & Guide', 'help');
             <?php foreach (allowed_application_statuses() as $status): ?>
                 <?php if (isset($statusHelp[$status])): ?>
                     <div>
-                        <dt><span class="badge <?= e(app_status_badge_class($status)) ?>"><?= e($status) ?></span></dt>
+                        <dt><span class="badge <?= e(app_status_badge_class($status)) ?>" data-status="<?= e($status) ?>"><?= e($status) ?></span></dt>
                         <dd><?= e($statusHelp[$status]) ?></dd>
                     </div>
                 <?php endif; ?>

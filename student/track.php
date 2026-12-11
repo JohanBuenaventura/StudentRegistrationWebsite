@@ -64,7 +64,7 @@ render_header('Application Tracking', 'student_dashboard');
             </p>
         </div>
         <div class="header-actions">
-            <span class="badge <?= e(app_status_badge_class($application['status'])) ?>">
+            <span class="badge <?= e(app_status_badge_class($application['status'])) ?>" data-status="<?= e($application['status']) ?>">
                 <?= e($application['status']) ?>
             </span>
             <?php if (in_array($application['status'], ['Draft', 'Requires Correction'], true)): ?>
@@ -195,7 +195,7 @@ render_header('Application Tracking', 'student_dashboard');
                                 <?php if ($item['old_status']): ?>
                                     <code><?= e($item['old_status']) ?></code> &rarr;
                                 <?php endif; ?>
-                                <span class="badge <?= e(app_status_badge_class($item['new_status'])) ?>">
+                                <span class="badge <?= e(app_status_badge_class($item['new_status'])) ?>" data-status="<?= e($item['new_status']) ?>">
                                     <?= e($item['new_status']) ?>
                                 </span>
                             </td>

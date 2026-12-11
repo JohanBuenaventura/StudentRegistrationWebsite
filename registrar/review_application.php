@@ -340,7 +340,7 @@ render_header('Review Application', 'registrar_applications');
             </p>
         </div>
         <div class="header-actions">
-            <span class="badge <?= e(app_status_badge_class($application['status'])) ?>">
+            <span class="badge <?= e(app_status_badge_class($application['status'])) ?>" data-status="<?= e($application['status']) ?>">
                 <?= e($application['status']) ?>
             </span>
             <a href="applications.php" class="btn btn-secondary btn-sm">&larr; Applications</a>
@@ -539,7 +539,7 @@ render_header('Review Application', 'registrar_applications');
                                 <?php if ($item['old_status']): ?>
                                     <code><?= e($item['old_status']) ?></code> &rarr;
                                 <?php endif; ?>
-                                <span class="badge <?= e(app_status_badge_class($item['new_status'])) ?>">
+                                <span class="badge <?= e(app_status_badge_class($item['new_status'])) ?>" data-status="<?= e($item['new_status']) ?>">
                                     <?= e($item['new_status']) ?>
                                 </span>
                             </td>

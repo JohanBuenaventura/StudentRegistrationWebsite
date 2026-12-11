@@ -131,7 +131,7 @@ render_header('Student Dashboard', 'student_dashboard');
                             <td><?= e($programLabel) ?></td>
                             <td><?= e($app['school_year'] . ' · ' . $app['semester'] . ' (' . $app['campus'] . ')') ?></td>
                             <td>
-                                <span class="badge <?= e(app_status_badge_class($app['status'])) ?>">
+                                <span class="badge <?= e(app_status_badge_class($app['status'])) ?>" data-status="<?= e($app['status']) ?>">
                                     <?= e($app['status']) ?>
                                 </span>
                             </td>

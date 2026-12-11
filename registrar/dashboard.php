@@ -128,7 +128,7 @@ render_header('Registrar Dashboard', 'registrar_dashboard');
                             <td><?= e($app['classification']) ?></td>
                             <td><?= e($app['course_code'] ?? '—') ?></td>
                             <td>
-                                <span class="badge <?= e(app_status_badge_class($app['status'])) ?>">
+                                <span class="badge <?= e(app_status_badge_class($app['status'])) ?>" data-status="<?= e($app['status']) ?>">
                                     <?= e($app['status']) ?>
                                 </span>
                             </td>

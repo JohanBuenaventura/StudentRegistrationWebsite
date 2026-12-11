@@ -809,6 +809,48 @@ tbody tr:last-child td {
     border-color: var(--danger-border);
 }
 
+/* Application status colors: one look per status (data-status is printed next to each status badge) */
+.badge[data-status] {
+    font-family: inherit;
+    font-size: 0.78rem;
+}
+
+.badge[data-status="Draft"] {
+    background: var(--surface-muted);
+    color: var(--text-muted);
+    border: 1px dashed #b9adb0;
+}
+
+.badge[data-status="Submitted"] {
+    background: var(--primary-soft);
+    color: var(--primary);
+    border-color: #f1c3cb;
+}
+
+.badge[data-status="Under Review"] {
+    background: #f0fdfa;
+    color: var(--edit-hover);
+    border-color: #99f6e4;
+}
+
+.badge[data-status="Requires Correction"] {
+    background: var(--warning-bg);
+    color: var(--warning-text);
+    border-color: var(--warning-border);
+}
+
+.badge[data-status="Approved"] {
+    background: var(--success-bg);
+    color: var(--success-text);
+    border-color: var(--success-border);
+}
+
+.badge[data-status="Rejected"] {
+    background: var(--danger-bg);
+    color: var(--danger-text);
+    border-color: var(--danger-border);
+}
+
 .divider {
     border: 0;
     border-top: 1px solid var(--border);
