@@ -251,6 +251,20 @@ Use the **same browser** for the admin and student steps (demo data is per brows
 | RG-07 | Student | With the red banner, submit an application. | It is still accepted (the demo never blocks the real button). | Real | | |
 | RG-08 | Any | **Reset demo data**. | The banner disappears. | Demo | | |
 
+## 20. Announcements (demo)
+
+Use the **same browser** for the admin and student steps.
+
+| ID | Who | Steps | Expected | Type | Desktop | Phone |
+|---|---|---|---|---|---|---|
+| AN-01 | Admin | Settings → "Announcements for students" (with **DEMO** tag) → **Post announcement** with empty boxes. | "Please write both a title and a message." | Demo | | |
+| AN-02 | Admin | Write a title and a two-line message → **Post announcement**. | It appears under "Posted" with the date and time. The boxes empty. | Demo | | |
+| AN-03 | Student | Sign in (same browser) → Dashboard. | An "Announcements" card above the summary cards shows it, line breaks kept. | Demo | | |
+| AN-04 | Admin | Post 4 announcements. Student: Dashboard. | The 3 newest show, with "Showing the 3 newest of 4". | Demo | | |
+| AN-05 | Admin | Post a title like `<b>Hi</b>`. | It shows exactly as typed (no bold). | Demo | | |
+| AN-06 | Admin | **Delete** one → **OK**. | It is gone here and on the student dashboard. | Demo | | |
+| AN-07 | Student | No announcements posted. | No Announcements card. | Look | | |
+
 ## Known limits of version 1
 
 - Demo data lives only in the browser where it was made. For example, an announcement "posted" by the admin only shows for a student signed in **in the same browser**.
