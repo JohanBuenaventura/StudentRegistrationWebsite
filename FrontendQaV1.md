@@ -301,6 +301,19 @@ Use the **same browser** for the admin and student steps.
 | TL-06 | Registrar | Review → Registrar Remarks: paste 300 characters. | Stops at 255 with the counter. | Look | | |
 | TL-07 | Anyone | Save any form with normal text. | Saved as before. | Real | | |
 
+## 24. Warn before leaving a half-filled form
+
+| ID | Who | Steps | Expected | Type | Desktop | Phone |
+|---|---|---|---|---|---|---|
+| UW-01 | Student | New Registration → type an address → press **Help** in the menu. | The browser asks "Leave site?" (its own wording). **Cancel** keeps you on the form with the text. | Real | | |
+| UW-02 | Student | Type something, then delete it again → leave. | No question (nothing changed). | Real | | |
+| UW-03 | Student | Type, then **Save Draft**. | No question; the draft saves. | Real | | |
+| UW-04 | Student | Press **Submit Application** with missing fields, then leave. | The question appears (the form was not sent). | Real | | |
+| UW-05 | Anyone | Sign In page: type a username → go to Sign Up. | No question. | Real | | |
+| UW-06 | Registrar | Applications: type in the search box → open another page. | No question (search boxes are not watched). | Real | | |
+| UW-07 | Student | Submit a form the server refuses (e.g. Sign Up with a taken username) → leave. | The question appears (the shown values are not saved). | Real | | |
+| UW-08 | Admin | Courses: type a course code → press **Back** in the browser. | The question appears. | Real | | |
+
 ## Known limits of version 1
 
 - Demo data lives only in the browser where it was made. For example, an announcement "posted" by the admin only shows for a student signed in **in the same browser**.
