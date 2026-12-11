@@ -120,6 +120,50 @@ render_header('Application Tracking', 'student_dashboard');
     </div>
 </section>
 
+<?php if ($application['status'] === 'Approved'): ?>
+    <?php /* Certificate of Registration: markup only, from the data loaded above. "Print Certificate" (ui.js) prints just this section. */ ?>
+    <section class="card cor-card" id="cor" aria-labelledby="cor-title" style="margin-bottom:1.5rem;">
+        <div class="card-header cor-toolbar">
+            <div>
+                <h2>Certificate of Registration</h2>
+                <p class="subtitle">You are enrolled. Print this certificate or save it as a PDF for your records.</p>
+            </div>
+            <button type="button" class="btn btn-primary btn-sm" data-print-cor>Print Certificate</button>
+        </div>
+
+        <div class="cor-sheet">
+            <div class="cor-head">
+                <span class="brand-mark">WMSU</span>
+                <div>
+                    <strong>Western Mindanao State University</strong>
+                    <span>Office of the University Registrar &middot; Zamboanga City</span>
+                </div>
+            </div>
+
+            <h3 class="cor-title" id="cor-title">Certificate of Registration</h3>
+            <p class="cor-lead">This certifies that the student below is officially registered for the term shown.</p>
+
+            <dl class="cor-grid">
+                <div><dt>Student No.</dt><dd><?= e($application['official_student_no'] ?: 'To be assigned') ?></dd></div>
+                <div><dt>Name</dt><dd><?= e($application['full_name']) ?></dd></div>
+                <div class="cor-wide"><dt>Program</dt><dd><?= e(($application['course_code'] ? $application['course_code'] . ' — ' : '') . ($application['course_name'] ?? 'Not selected')) ?></dd></div>
+                <div><dt>Year Level</dt><dd>Year <?= (int)$application['year_level'] ?></dd></div>
+                <div><dt>Classification</dt><dd><?= e($application['classification']) ?></dd></div>
+                <div><dt>School Year</dt><dd><?= e($application['school_year']) ?></dd></div>
+                <div><dt>Semester</dt><dd><?= e($application['semester']) ?></dd></div>
+                <div><dt>Campus</dt><dd><?= e($application['campus']) ?></dd></div>
+                <div><dt>Date Approved</dt><dd><?= $application['reviewed_at'] ? e(date('F j, Y', strtotime($application['reviewed_at']))) : '—' ?></dd></div>
+                <div class="cor-wide"><dt>Reference No.</dt><dd><code><?= e($application['reference_no']) ?></code></dd></div>
+            </dl>
+
+            <p class="cor-foot">
+                To check this certificate, the Office of the University Registrar looks up the reference number in the portal.
+                Printed <?= e(date('F j, Y')) ?> from the WMSU Registrar Portal.
+            </p>
+        </div>
+    </section>
+<?php endif; ?>
+
 <section class="card">
     <div class="card-header">
         <div>

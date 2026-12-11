@@ -287,6 +287,18 @@
         }
     }
 
+    // Tracking page: "Print Certificate" prints only the Certificate of Registration (see .print-cor in style.css).
+    document.addEventListener('click', function (event) {
+        if (!(event.target instanceof Element) || !event.target.closest('[data-print-cor]')) {
+            return;
+        }
+        document.body.classList.add('print-cor');
+        window.print();
+    });
+    window.addEventListener('afterprint', function () {
+        document.body.classList.remove('print-cor');
+    });
+
     // Reports: a small bar and a share (%) next to each number in tables marked data-bars.
     // The numbers come from the table itself; the last cell of each row holds the count.
     document.querySelectorAll('table[data-bars]').forEach(function (table) {
