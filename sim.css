@@ -170,6 +170,60 @@
     margin: 0 0 0.75rem;
 }
 
+/* Password demos */
+.demo-error {
+    margin: 0 0 0.75rem;
+    color: var(--danger-text);
+    font-size: 0.85rem;
+    font-weight: 600;
+}
+
+.demo-forgot {
+    margin-top: 0.5rem;
+}
+
+.demo-account {
+    margin-top: 1.5rem;
+}
+
+.demo-account .card-header {
+    align-items: center;
+    margin-bottom: 0;
+}
+
+.demo-row-actions {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.35rem;
+    margin-left: 0.4rem;
+}
+
+.demo-requests {
+    margin-top: 1.25rem;
+    padding-top: 1rem;
+    border-top: 1px dashed var(--primary);
+}
+
+.demo-requests h3 {
+    margin: 0 0 0.5rem;
+    font-size: 0.95rem;
+}
+
+.demo-request-list {
+    margin: 0;
+    padding: 0;
+    list-style: none;
+}
+
+.demo-request-list li {
+    display: flex;
+    justify-content: space-between;
+    gap: 1rem;
+    padding: 0.45rem 0;
+    border-bottom: 1px solid var(--border);
+    font-size: 0.88rem;
+}
+
 @media print {
     .demo-bar,
     .demo-toasts,

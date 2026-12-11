@@ -263,4 +263,206 @@
             applyRemoved();
         }
     }
+
+    /* ---------------------------------------------------------------
+     * DEMO: passwords
+     *  - "Forgot password?" on login.php
+     *  - "Change password" for staff (registrar dashboard)
+     *  - "Reset password" for each account in admin/users.php,
+     *    plus the list of "forgot password" requests made in this browser
+     * Real version needs: password_reset tokens + email, a change-password
+     * POST for staff, and an admin reset action. See ForBackendDev.md B8.
+     * Demo: no password is ever saved, sent or stored. Only the
+     * "forgot password" request (username or email + time) is kept in this browser.
+     * --------------------------------------------------------------- */
+    var demoField = function (id, labelText, type) {
+        return Demo.el('div', { className: 'form-group' }, [
+            Demo.el('label', { 'for': id }, [labelText]),
+            Demo.el('input', { type: type || 'text', id: id, autocomplete: 'off' })
+        ]);
+    };
+    var demoError = function () {
+        return Demo.el('p', { className: 'demo-error', role: 'alert', hidden: 'hidden' });
+    };
+    var showDemoError = function (box, message) {
+        box.textContent = message;
+        box.hidden = false;
+    };
+
+    if (!Demo.role && Demo.onPage('/login.php')) {
+        var loginCard = document.querySelector('form[action="login.php"]');
+        if (loginCard) {
+            var forgotLine = Demo.el('p', { className: 'helper-note demo-forgot' }, [
+                Demo.el('button', {
+                    type: 'button',
+                    className: 'demo-link-button',
+                    onclick: function () {
+                        var errorBox = demoError();
+                        var dialog = Demo.dialog('Forgot your password?', [
+                            Demo.el('p', {}, ['Type your username or the email on your account. We will send you a link to set a new password.']),
+                            demoField('demo-forgot-who', 'Username or email'),
+                            errorBox,
+                            Demo.el('p', { className: 'demo-note' }, ['Demo only: no email is sent yet. Until then, ask the Office of the University Registrar.'])
+                        ], [
+                            { label: 'Cancel' },
+                            {
+                                label: 'Send reset link',
+                                primary: true,
+                                onClick: function (close) {
+                                    var who = document.getElementById('demo-forgot-who').value.trim();
+                                    if (who === '') {
+                                        showDemoError(errorBox, 'Please type your username or email.');
+                                        return;
+                                    }
+                                    var requests = Demo.get('reset-requests', []);
+                                    requests.push({ who: who.slice(0, 100), at: new Date().toISOString() });
+                                    Demo.set('reset-requests', requests);
+                                    close();
+                                    Demo.toast('If an account matches, a reset link would be emailed now. (No email was sent.)');
+                                }
+                            }
+                        ]);
+                        var whoInput = dialog.element.querySelector('#demo-forgot-who');
+                        if (whoInput) {
+                            whoInput.focus();
+                        }
+                    }
+                }, ['Forgot password?']),
+                ' ',
+                Demo.tag()
+            ]);
+            loginCard.parentNode.insertBefore(forgotLine, loginCard.nextSibling);
+        }
+    }
+
+    if ((Demo.role === 'registrar' || Demo.role === 'admin') && Demo.onPage('/registrar/dashboard.php')) {
+        var mainArea = document.getElementById('main');
+        if (mainArea) {
+            mainArea.appendChild(Demo.el('section', { className: 'card demo-panel demo-account', 'aria-label': 'My account' }, [
+                Demo.el('div', { className: 'card-header' }, [
+                    Demo.el('div', {}, [
+                        Demo.el('h2', {}, ['My account ', Demo.tag()]),
+                        Demo.el('p', { className: 'subtitle' }, ['Change the password you use to sign in.'])
+                    ]),
+                    Demo.el('button', {
+                        type: 'button',
+                        className: 'btn btn-secondary btn-sm',
+                        onclick: function () {
+                            var errorBox = demoError();
+                            var dialog = Demo.dialog('Change my password', [
+                                demoField('demo-pw-current', 'Current password', 'password'),
+                                demoField('demo-pw-new', 'New password (min. 8 characters)', 'password'),
+                                demoField('demo-pw-confirm', 'Type the new password again', 'password'),
+                                errorBox,
+                                Demo.el('p', { className: 'demo-note' }, ['Demo only: nothing is saved and your old password keeps working. Please do not type a real password here.'])
+                            ], [
+                                { label: 'Cancel' },
+                                {
+                                    label: 'Change password',
+                                    primary: true,
+                                    onClick: function (close) {
+                                        var current = document.getElementById('demo-pw-current').value;
+                                        var next = document.getElementById('demo-pw-new').value;
+                                        var again = document.getElementById('demo-pw-confirm').value;
+                                        if (!current || !next || !again) {
+                                            showDemoError(errorBox, 'Please fill in all three boxes.');
+                                        } else if (next.length < 8) {
+                                            showDemoError(errorBox, 'The new password must have at least 8 characters.');
+                                        } else if (next !== again) {
+                                            showDemoError(errorBox, 'The two new passwords do not match.');
+                                        } else if (next === current) {
+                                            showDemoError(errorBox, 'The new password must be different from the current one.');
+                                        } else {
+                                            close();
+                                            Demo.toast('Password changed. (Demo: nothing was saved.)');
+                                        }
+                                    }
+                                }
+                            ]);
+                            var first = dialog.element.querySelector('#demo-pw-current');
+                            if (first) {
+                                first.focus();
+                            }
+                        }
+                    }, ['Change password'])
+                ])
+            ]));
+        }
+    }
+
+    if (Demo.role === 'admin' && Demo.onPage('/admin/users.php')) {
+        var accountsTable = document.querySelector('.table-responsive table');
+        if (accountsTable) {
+            accountsTable.querySelectorAll('tbody tr').forEach(function (row) {
+                var lastCell = row.cells[row.cells.length - 1];
+                var userCode = row.querySelector('td code');
+                var nameEl = row.querySelector('td strong');
+                var emailEl = row.querySelector('td small');
+                if (!lastCell || !userCode) {
+                    return;
+                }
+                var username = userCode.textContent.trim();
+                var fullName = nameEl ? nameEl.textContent.trim() : username;
+                var email = emailEl ? emailEl.textContent.trim() : '';
+                lastCell.appendChild(Demo.el('div', { className: 'demo-row-actions' }, [
+                    Demo.el('button', {
+                        type: 'button',
+                        className: 'btn btn-secondary btn-sm',
+                        onclick: function () {
+                            Demo.dialog('Reset password?', [
+                                Demo.el('p', {}, [fullName + ' (@' + username + ') will get a one-time link to set a new password.']),
+                                Demo.el('p', {}, [email
+                                    ? 'The link goes to ' + email + '.'
+                                    : 'This account has no email yet, so add one first.']),
+                                Demo.el('p', { className: 'demo-note' }, ['Demo only: no email is sent and the password does not change.'])
+                            ], [
+                                { label: 'Cancel' },
+                                {
+                                    label: 'Send reset link',
+                                    primary: true,
+                                    onClick: function (close) {
+                                        close();
+                                        Demo.toast('Reset link sent to ' + fullName + '. (Demo: nothing was sent.)');
+                                    }
+                                }
+                            ]);
+                        }
+                    }, ['Reset password']),
+                    Demo.tag()
+                ]));
+            });
+
+            // "Forgot password?" requests made on the sign in page in this browser
+            var requests = Demo.get('reset-requests', []);
+            var listCard = accountsTable.closest('.card');
+            if (listCard && requests.length > 0) {
+                var list = Demo.el('ul', { className: 'demo-request-list' });
+                var drawRequests = function () {
+                    list.textContent = '';
+                    requests.forEach(function (request, index) {
+                        list.appendChild(Demo.el('li', {}, [
+                            Demo.el('span', {}, [request.who + ' · ' + new Date(request.at).toLocaleString()]),
+                            Demo.el('button', {
+                                type: 'button',
+                                className: 'demo-link-button',
+                                onclick: function () {
+                                    requests.splice(index, 1);
+                                    Demo.set('reset-requests', requests);
+                                    drawRequests();
+                                    Demo.toast('Request marked as done.');
+                                }
+                            }, ['Mark done'])
+                        ]));
+                    });
+                    requestBox.hidden = requests.length === 0;
+                };
+                var requestBox = Demo.el('div', { className: 'demo-requests' }, [
+                    Demo.el('h3', {}, ['Forgot-password requests ', Demo.tag()]),
+                    list
+                ]);
+                listCard.appendChild(requestBox);
+                drawRequests();
+            }
+        }
+    }
 })();
