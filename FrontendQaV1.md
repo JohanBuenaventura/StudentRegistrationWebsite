@@ -212,6 +212,20 @@ localStorage.setItem('wmsu-session-ping', Date.now() - 22 * 60 * 1000)
 
 ---
 
+## 17. Passwords (demo)
+
+| ID | Who | Steps | Expected | Type | Desktop | Phone |
+|---|---|---|---|---|---|---|
+| PW-01 | Signed out | Sign in page. | Under **Sign In**: "Forgot password?" with a **DEMO** tag. | Look | | |
+| PW-02 | Signed out | Click it, press **Send reset link** with the box empty. | "Please type your username or email." The window stays open. | Demo | | |
+| PW-03 | Signed out | Type a username, press **Send reset link**. | The window closes. Message: "If an account matches, a reset link would be emailed now. (No email was sent.)" | Demo | | |
+| PW-04 | Registrar | Dashboard → bottom → **My account** → **Change password**. Use a made-up password, not a real one. | A window with three password boxes. | Demo | | |
+| PW-05 | Registrar | Try: empty boxes; a 5-letter new password; two different new passwords; new = current. | Each shows its own red message and the window stays open. | Demo | | |
+| PW-06 | Registrar | Fill it correctly, press **Change password**. Sign out and in again with the **old** password. | "Password changed. (Demo: nothing was saved.)" The old password still works. | Demo | | |
+| PW-07 | Admin | Users → **Reset password** on an account with an email. | The window names the person and the email. **Send reset link** shows a message. Nothing is sent. | Demo | | |
+| PW-08 | Admin | Same on an account with no email. | The window says the account has no email yet. | Demo | | |
+| PW-09 | Admin (same browser as PW-03) | Users → below the table. | "Forgot-password requests" lists the username from PW-03 with the time. **Mark done** removes it. | Demo | | |
+
 ## Known limits of version 1
 
 - Demo data lives only in the browser where it was made. For example, an announcement "posted" by the admin only shows for a student signed in **in the same browser**.
