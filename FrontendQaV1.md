@@ -148,6 +148,18 @@ localStorage.setItem('wmsu-session-ping', Date.now() - 22 * 60 * 1000)
 | SO-07 | Student | Sign in, open **My Registration**, then sign out in a second tab. In the first tab use the shortcut and press **Stay signed in**. | The window says **Signed out** with **Close** and **Sign in again**. **Close** hides it so you can copy your typing. It does not come back. | Real | | |
 | SO-08 | Student | Fill My Registration slowly for 30+ minutes, typing now and then, then press **Save Draft**. | It saves. No "Invalid session token". | Real | | |
 
+## 12. Privacy consent
+
+| ID | Who | Steps | Expected | Type | Desktop | Phone |
+|---|---|---|---|---|---|---|
+| PC-01 | Signed out | Student Sign Up: fill everything, leave the privacy box empty, press **Create Account**. | Nothing is sent. The box turns light red with "Please tick the box above…", and the box is focused. | Real | | |
+| PC-02 | Signed out | Tick the box. | The red note disappears. **Create Account** now works. | Real | | |
+| PC-03 | Any | Click "privacy notice" in the box. | Help opens in a new tab at "Your personal data". The form tab keeps what you typed. | Real | | |
+| PC-04 | Student | My Registration, step 2: press **Save Draft** (privacy box not ticked). | The draft saves as before. | Real | | |
+| PC-05 | Student | My Registration, step 2: press **Submit Application** (privacy box not ticked). | Nothing is sent. The form jumps to step 6 and shows the red note under the privacy box. | Real | | |
+| PC-06 | Student | Tick both boxes on step 6, press **Submit Application**. | Submits as before. | Real | | |
+| PC-07 | Any | Open Help → **Your personal data**. | Five points: what is collected, why, who can see it, where it is kept, your rights. | Look | | |
+
 ---
 
 ## Known limits of version 1
