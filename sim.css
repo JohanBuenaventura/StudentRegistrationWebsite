@@ -62,6 +62,11 @@
     }
 }
 
+/* Room under the footer so the demo bar never hides the last lines of a page */
+.site-footer {
+    padding-bottom: 4rem;
+}
+
 /* Short pop-up messages, bottom-right */
 .demo-toasts {
     position: fixed;
