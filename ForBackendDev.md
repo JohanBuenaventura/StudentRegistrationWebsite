@@ -6,7 +6,9 @@ This file is kept by the frontend side of the WMSU Registrar Portal (branch `pay
 2. **Backend issues found**: problems we spotted in the backend code or the server setup while working on the pages. The frontend side has not changed any of them.
 3. **Coming soon**: planned frontend work that will need your help.
 
-**How it is kept:** after every frontend change, a row is added to the commit log. The update to this file is committed on its own, always with the commit Summary `chanches`.
+**How it is kept:** after every frontend change, a row is added to the commit log. The update to this file (and to the test list `FrontendQaV1.md`) is committed on its own, always with the commit Summary `chanches`.
+
+**Testing:** `FrontendQaV1.md` lists step-by-step checks for every frontend change. Run it again after any backend change that touches the same pages.
 
 ---
 
@@ -58,7 +60,8 @@ Newest first. One row per frontend commit on `payo's`. (Later `chanches` commits
 
 | Commit | Summary | Files | What changed | What you need to do |
 |---|---|---|---|---|
-| *(this file)* | chanches | `ForBackendDev.md` | Added this notes file. | Read it. Check it again after each frontend change. |
+| `dd10566` | Match all form field styles | `style.css` | Date, phone, number, file and multi-line text fields now look like the other fields. Disabled buttons fade and show a "not allowed" cursor. Checkboxes are crimson. | Nothing. A new `<textarea>`, `type="tel"`, `type="number"` or `type="date"` field is styled automatically. |
+| `a1a96b4` | chanches | `ForBackendDev.md` | Added this notes file. | Read it. Check it again after each frontend change. |
 | `5130f7b` | Hide default password hint | `login.php` | Removed the line that showed the starter admin username and password. The heading is now "Sign In", with a line for students and staff (it said "Registrar Sign In"). | The starter admin password is still in `schema.sql` and `README.md`, and both can be downloaded from the live site (B2). Make sure the live admin account no longer uses it. Staff have no way to change their own password (B8). |
 | `ae47571` | Undo card style cleanup | `style.css`, `student/dashboard.php`, `registrar/dashboard.php` | Dashboard cards went back to how they looked before `db02fe2`: inline spacing again, no red top line, light-blue edge on the Graduated tag. | Nothing. |
 | `963f2ff` | Fix delete warning popups | `ui.js` (new), `includes/layout.php`, `view_students.php`, `courses.php`, `registrar/review_application.php` | The "Are you sure?" questions moved from inline `onsubmit`/`onclick` code to `data-confirm` attributes, read by the new `ui.js`. Names with apostrophes no longer skip the delete question, and a script-injection hole is closed. | Deploy `ui.js` together with `layout.php`. For any new risky form, use `data-confirm` (see "Two rules" above), never inline JavaScript. |

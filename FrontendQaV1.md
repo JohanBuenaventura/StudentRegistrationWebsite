@@ -1,0 +1,73 @@
+# Frontend QA Checklist — Version 1
+
+A step-by-step test list for every frontend change on the `payo's` branch. Work down the tables, try each step, and write **Pass** or **Fail** (plus a short note) in the last two columns.
+
+It is updated with every frontend change. The backend hand-off notes are in `ForBackendDev.md`.
+
+---
+
+## Before you start
+
+1. **Start the Kali VM** and make sure MariaDB is running. If it is off, every page shows "Database Connection Unavailable", and nothing below can be tested.
+2. Open the site from WSL: `http://localhost/login.php`.
+3. Have three accounts ready:
+   - a **student** account (make one on "Student Sign Up"),
+   - a **registrar** account (an admin can make one in Users),
+   - an **admin** account.
+4. Test each page twice:
+   - **Desktop**: a normal browser window.
+   - **Phone**: in Chrome press `F12`, click the phone/tablet icon, and pick a width of 375 px.
+5. When a step says "Cancel" on an "Are you sure?" question, press **Cancel**, so nothing is deleted or changed.
+
+### Words used in this file
+
+| Word | Meaning |
+|---|---|
+| **Real** | The button really works and saves to the database. |
+| **Demo** | A fake button: the server part does not exist yet. It shows a small **Demo** tag, saves only in your browser, and does not reach the database. "Reset demo data" clears it. |
+| **Look** | Only checks how something looks. |
+
+---
+
+## 1. Sign in page
+
+| ID | Who | Steps | Expected | Type | Desktop | Phone |
+|---|---|---|---|---|---|---|
+| SI-01 | Signed out | Open `login.php`. | The heading says **Sign In**, with the line "For students and registrar staff. Use your portal username and password." | Look | | |
+| SI-02 | Signed out | Look below the form. | Only "New student applicant? Create a student account" shows. **No** username or password hint appears anywhere. | Look | | |
+| SI-03 | Signed out | Sign in with a wrong password 5 times. | After the 5th try: "Too many failed login attempts. Please wait … second(s)". | Real | | |
+
+## 2. "Are you sure?" questions
+
+| ID | Who | Steps | Expected | Type | Desktop | Phone |
+|---|---|---|---|---|---|---|
+| AS-01 | Registrar | Students → click **Delete** on any student → press **Cancel**. | A question "Delete *name*? This cannot be undone." appears. After Cancel, the student is still listed. | Real | | |
+| AS-02 | Registrar | Register a test student named `D'Souza Test` → Students → **Delete** on that row → **Cancel**. | The question shows the name with the apostrophe correctly, and Cancel keeps the record. (Before the fix, this record was deleted without asking.) | Real | | |
+| AS-03 | Registrar | Courses → **Delete** on any course → **Cancel**. | "Delete course *CODE*?" appears. After Cancel, the course is still listed. | Real | | |
+| AS-04 | Registrar | Open a submitted application (Applications → **Review**) → **Approve & Enroll** → **Cancel**. | "Approve this application and enroll student?" appears. After Cancel, the status does not change. | Real | | |
+| AS-05 | Registrar | Same page → **Reject** → **Cancel**. | "Reject this application?" appears. After Cancel, the status does not change. | Real | | |
+| AS-06 | Registrar | Same page → **Mark Under Review**. | No question. The status changes to Under Review. | Real | | |
+
+## 3. Form fields and buttons
+
+| ID | Who | Steps | Expected | Type | Desktop | Phone |
+|---|---|---|---|---|---|---|
+| FF-01 | Student | My Registration → step 1 → look at **Date of Birth**. | Same border, height and rounded corners as the other boxes. Clicking it shows a crimson glow. | Look | | |
+| FF-02 | Student | Requirements → look at the **Document File** field. | A light grey box with a white "Choose File" button that turns rose-colored on hover. | Look | | |
+| FF-03 | Student | My Registration → step 1. | **← Previous** is faded and the cursor shows "not allowed" over it. Nothing happens on click. | Look | | |
+| FF-04 | Student | My Registration → step 6 → look at the "I confirm…" checkbox. | When ticked, it is crimson, not blue. | Look | | |
+| FF-05 | Any | Click into any text box. | The border turns crimson, with a soft crimson glow. | Look | | |
+
+## 4. Dashboards
+
+| ID | Who | Steps | Expected | Type | Desktop | Phone |
+|---|---|---|---|---|---|---|
+| DB-01 | Student | Open the Dashboard. | Four summary cards in a row (two rows or one column on a phone), without a red top line. "Official Student No." and "Enrollment Status" use smaller text. | Look | | |
+| DB-02 | Registrar | Open the Dashboard. | Seven summary cards, then "Recent Applications Queue" and "Recent Official Registrations", with space between the sections. | Look | | |
+
+---
+
+## Known limits of version 1
+
+- Demo data lives only in the browser where it was made. For example, an announcement "posted" by the admin only shows for a student signed in **in the same browser**.
+- Nothing can be tested while the Kali VM is off.
