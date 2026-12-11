@@ -160,6 +160,19 @@ localStorage.setItem('wmsu-session-ping', Date.now() - 22 * 60 * 1000)
 | PC-06 | Student | Tick both boxes on step 6, press **Submit Application**. | Submits as before. | Real | | |
 | PC-07 | Any | Open Help → **Your personal data**. | Five points: what is collected, why, who can see it, where it is kept, your rights. | Look | | |
 
+## 13. "You already have an application"
+
+| ID | Who | Steps | Expected | Type | Desktop | Phone |
+|---|---|---|---|---|---|---|
+| OA-01 | New student (no applications) | Dashboard → **+ New Registration**. | Goes straight to My Registration. No window. | Real | | |
+| OA-02 | Student with a **Draft** | Dashboard → **+ New Registration**. | Window: "Your application WMSU-… is "Draft"…", with **Cancel**, **Start a new one anyway** and **Continue Draft** (highlighted). | Real | | |
+| OA-03 | Same | Press **Continue Draft**. | The draft opens in My Registration with its saved answers. | Real | | |
+| OA-04 | Same | Press **Start a new one anyway**. | An empty My Registration form opens (as before). | Real | | |
+| OA-05 | Same | Press **Cancel** (or `Esc`). | The window closes. You stay on the dashboard. | Real | | |
+| OA-06 | Student with a **Submitted** or **Under Review** application only | **+ New Registration**. | Window says the registrar is still working on it, with **View it** (opens the tracking page). | Real | | |
+| OA-07 | Student with a **Requires Correction** application | **+ New Registration**. | Window offers **Revise**. | Real | | |
+| OA-08 | Student whose applications are all Approved or Rejected | **+ New Registration**. | No window. | Real | | |
+
 ---
 
 ## Known limits of version 1
