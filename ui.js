@@ -26,6 +26,11 @@
         }
     });
 
+    // Tell screen readers which menu link is the current page.
+    document.querySelectorAll('.nav-link.active').forEach(function (link) {
+        link.setAttribute('aria-current', 'page');
+    });
+
     // A whole form that needs a question (e.g. "Delete student").
     document.addEventListener('submit', function (event) {
         var form = event.target;

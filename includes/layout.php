@@ -34,6 +34,7 @@ function render_header(string $pageTitle, string $activeNav = ''): void
     <script src="<?= e($base) ?>ui.js" defer></script>
 </head>
 <body>
+    <a class="skip-link" href="#main">Skip to main content</a>
     <header class="topbar">
         <div class="topbar-inner">
             <a href="<?= e($homeHref) ?>" class="brand">
@@ -85,7 +86,7 @@ function render_header(string $pageTitle, string $activeNav = ''): void
         </div>
     </header>
 
-    <main class="page-wrapper">
+    <main class="page-wrapper" id="main" tabindex="-1">
         <?php if ($flash): ?>
             <div class="alert alert-<?= $flash['type'] === 'success' ? 'success' : 'error' ?>" role="status">
                 <?= e($flash['message']) ?>
