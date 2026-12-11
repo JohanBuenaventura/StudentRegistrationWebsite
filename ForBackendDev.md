@@ -60,6 +60,7 @@ Newest first. One row per frontend commit on `payo's`. (Later `chanches` commits
 
 | Commit | Summary | Files | What changed | What you need to do |
 |---|---|---|---|---|
+| `838f6a3` | Easier keyboard navigation | `style.css`, `ui.js`, `includes/layout.php` | A "Skip to main content" link appears on the first Tab key press. `<main>` now has `id="main"` and `tabindex="-1"`. Links and buttons get a crimson outline when reached by keyboard. The active menu link gets `aria-current="page"`. | Keep `id="main"` on `<main>` and the `skip-link` as the first element in `<body>`. Keep the `active` class on the current menu link (it drives `aria-current`). |
 | `dd10566` | Match all form field styles | `style.css` | Date, phone, number, file and multi-line text fields now look like the other fields. Disabled buttons fade and show a "not allowed" cursor. Checkboxes are crimson. | Nothing. A new `<textarea>`, `type="tel"`, `type="number"` or `type="date"` field is styled automatically. |
 | `a1a96b4` | chanches | `ForBackendDev.md` | Added this notes file. | Read it. Check it again after each frontend change. |
 | `5130f7b` | Hide default password hint | `login.php` | Removed the line that showed the starter admin username and password. The heading is now "Sign In", with a line for students and staff (it said "Registrar Sign In"). | The starter admin password is still in `schema.sql` and `README.md`, and both can be downloaded from the live site (B2). Make sure the live admin account no longer uses it. Staff have no way to change their own password (B8). |

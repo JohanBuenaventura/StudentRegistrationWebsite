@@ -58,7 +58,16 @@ It is updated with every frontend change. The backend hand-off notes are in `For
 | FF-04 | Student | My Registration → step 6 → look at the "I confirm…" checkbox. | When ticked, it is crimson, not blue. | Look | | |
 | FF-05 | Any | Click into any text box. | The border turns crimson, with a soft crimson glow. | Look | | |
 
-## 4. Dashboards
+## 4. Keyboard use
+
+| ID | Who | Steps | Expected | Type | Desktop | Phone |
+|---|---|---|---|---|---|---|
+| KB-01 | Any | Open any page, click empty space at the top, then press `Tab` once. | A crimson "Skip to main content" button appears at the top left. | Look | | |
+| KB-02 | Any | Press `Enter` on that button, then `Tab` again. | Focus jumps past the menu to the page content. | Real | | — |
+| KB-03 | Any | Keep pressing `Tab` through the menu and buttons. | Each link or button shows a crimson outline when it is reached. Clicking with the mouse shows no outline. | Look | | — |
+| KB-04 | Any | With a screen reader (Windows: `Ctrl`+`Win`+`Enter` starts Narrator), move to the menu. | The highlighted menu link is read as "current page". | Real | | — |
+
+## 5. Dashboards
 
 | ID | Who | Steps | Expected | Type | Desktop | Phone |
 |---|---|---|---|---|---|---|
