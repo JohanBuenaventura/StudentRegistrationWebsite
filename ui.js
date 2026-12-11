@@ -971,4 +971,123 @@
         counter.classList.toggle('is-full', length >= max);
         counter.textContent = length + ' / ' + max + ' characters' + (length >= max ? ' (limit reached)' : '');
     });
+
+    /*
+     * Warn before leaving a page with unsaved typing (the browser asks "Leave site?").
+     * Watches forms that save something (method="post"), except the sign-in form.
+     * A field counts when it has a name (so it would be sent) and differs from what the page loaded with.
+     * If the page shows a form error box (role="alert"), the values shown were not saved yet,
+     * so those forms count as changed from the start. Sending a form never warns for that form.
+     */
+    function isWatchedForm(form) {
+        return form instanceof HTMLFormElement
+            && (form.getAttribute('method') || '').toLowerCase() === 'post'
+            && !/(^|\/)login\.php$/.test(form.getAttribute('action') || '');
+    }
+
+    function fieldChanged(field) {
+        if (!field.name || field.disabled) {
+            return false;
+        }
+        if (field instanceof HTMLSelectElement) {
+            if (field.multiple) {
+                return Array.prototype.some.call(field.options, function (option) {
+                    return option.selected !== option.defaultSelected;
+                });
+            }
+            var defaultIndex = 0;
+            Array.prototype.forEach.call(field.options, function (option, index) {
+                if (option.defaultSelected) {
+                    defaultIndex = index;
+                }
+            });
+            return field.options.length > 0 && field.selectedIndex !== defaultIndex;
+        }
+        if (field instanceof HTMLTextAreaElement) {
+            return field.value !== field.defaultValue;
+        }
+        if (!(field instanceof HTMLInputElement)) {
+            return false;
+        }
+        switch (field.type) {
+            case 'hidden':
+            case 'submit':
+            case 'button':
+            case 'reset':
+            case 'image':
+                return false;
+            case 'checkbox':
+            case 'radio':
+                return field.checked !== field.defaultChecked;
+            case 'file':
+                return field.value !== '';
+            default:
+                return field.value !== field.defaultValue;
+        }
+    }
+
+    var formErrorShown = !!document.querySelector('main .alert-error[role="alert"]');
+    var sendingForm = null;
+    var unsavedWarningOn = false;
+
+    function formHasUnsavedChanges(form) {
+        if (form === sendingForm) {
+            return false;
+        }
+        var fields = Array.prototype.slice.call(form.elements);
+        if (formErrorShown && fields.some(function (field) {
+            return field.name && (field instanceof HTMLTextAreaElement
+                || (field instanceof HTMLInputElement && /^(text|email|tel|date|number|search|url)$/.test(field.type)))
+                && field.defaultValue !== '';
+        })) {
+            return true; // typed values came back with an error and are not saved yet
+        }
+        return fields.some(fieldChanged);
+    }
+
+    function warnBeforeLeaving(event) {
+        event.preventDefault();
+        event.returnValue = '';
+        return '';
+    }
+
+    function updateUnsavedWarning() {
+        var changed = Array.prototype.some.call(document.forms, function (form) {
+            return isWatchedForm(form) && formHasUnsavedChanges(form);
+        });
+        if (changed && !unsavedWarningOn) {
+            window.addEventListener('beforeunload', warnBeforeLeaving);
+            unsavedWarningOn = true;
+        } else if (!changed && unsavedWarningOn) {
+            window.removeEventListener('beforeunload', warnBeforeLeaving);
+            unsavedWarningOn = false;
+        }
+    }
+
+    ['input', 'change'].forEach(function (type) {
+        document.addEventListener(type, function (event) {
+            var form = event.target && event.target.form;
+            if (!form || !isWatchedForm(form)) {
+                return;
+            }
+            if (form === sendingForm) {
+                sendingForm = null; // typing again after pressing a button (e.g. the page did not leave)
+            }
+            updateUnsavedWarning();
+        });
+    });
+
+    // Runs after the checks above: only a form that is really being sent is let go.
+    document.addEventListener('submit', function (event) {
+        if (!event.defaultPrevented && isWatchedForm(event.target)) {
+            sendingForm = event.target;
+            updateUnsavedWarning();
+        }
+    });
+
+    window.addEventListener('pageshow', function () {
+        sendingForm = null;
+        updateUnsavedWarning();
+    });
+    updateUnsavedWarning();
 })();
