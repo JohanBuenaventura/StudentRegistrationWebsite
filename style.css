@@ -1113,6 +1113,104 @@ tbody tr:last-child td {
     font-weight: 600;
 }
 
+/* Missing details in the registration form (ui.js) */
+.form-legend {
+    margin: 0 0 1rem;
+    color: var(--text-muted);
+    font-size: 0.84rem;
+}
+
+.submit-needed {
+    display: inline-block;
+    margin-left: 0.4rem;
+    padding: 0.05rem 0.45rem;
+    border-radius: 999px;
+    background: var(--primary-soft);
+    color: var(--primary);
+    font-size: 0.7rem;
+    font-weight: 600;
+    vertical-align: middle;
+    white-space: nowrap;
+}
+
+.missing-summary {
+    margin: 0 0 1.25rem;
+    padding: 0.8rem 1rem;
+    border: 1px solid var(--danger-border);
+    border-left: 4px solid var(--danger);
+    border-radius: var(--radius-sm);
+    background: var(--danger-bg);
+    color: var(--danger-text);
+    font-size: 0.9rem;
+}
+
+.missing-summary.is-done {
+    border-color: var(--success-border);
+    border-left-color: var(--success-text);
+    background: var(--success-bg);
+    color: var(--success-text);
+}
+
+.missing-heading {
+    margin: 0;
+    font-weight: 700;
+}
+
+.missing-summary ul {
+    margin: 0.45rem 0 0;
+    padding-left: 1.2rem;
+}
+
+.missing-summary li {
+    margin: 0.2rem 0;
+}
+
+.missing-link {
+    padding: 0;
+    border: 0;
+    background: none;
+    color: inherit;
+    font: inherit;
+    font-weight: 600;
+    text-align: left;
+    text-decoration: underline;
+    cursor: pointer;
+}
+
+.missing-step {
+    font-size: 0.84rem;
+}
+
+.missing-note {
+    margin: 0.5rem 0 0;
+    font-size: 0.82rem;
+}
+
+input.is-missing,
+select.is-missing,
+textarea.is-missing {
+    border-color: var(--danger);
+    background: var(--danger-bg);
+}
+
+.checkbox-row.is-missing {
+    outline: 2px solid var(--danger);
+    outline-offset: 4px;
+    border-radius: var(--radius-sm);
+}
+
+.wizard-step.has-missing::after {
+    content: "";
+    display: inline-block;
+    width: 0.5rem;
+    height: 0.5rem;
+    margin-left: 0.4rem;
+    border-radius: 50%;
+    background: var(--danger);
+    box-shadow: 0 0 0 2px #ffffff;
+    vertical-align: middle;
+}
+
 .doc-verify-form {
     display: flex;
     align-items: center;

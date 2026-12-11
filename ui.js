@@ -75,6 +75,251 @@
     });
 
     /*
+     * Missing details in the registration form (student/apply.php), before it goes to the server.
+     *  - [required]: needed for Save Draft and Submit (empty, or in the wrong format)
+     *  - [data-submit-required]: needed only for "Submit Application" (value="submit")
+     *  - [data-submit-required="classification=Returning"]: only when that field has that value
+     * Lists what is missing at the top of the form, marks the fields and the step tabs,
+     * then opens the step of the first one and puts the cursor there. The server still checks everything.
+     */
+    function wizardStepButtonFor(element) {
+        var panel = element.closest('.wizard-panel');
+        return panel ? document.querySelector('.wizard-step[data-step="' + panel.getAttribute('data-panel') + '"]') : null;
+    }
+
+    function openWizardStepFor(element) {
+        var panel = element.closest('.wizard-panel');
+        var stepButton = wizardStepButtonFor(element);
+        if (panel && stepButton && !panel.classList.contains('active')) {
+            stepButton.click();
+        }
+    }
+
+    function wizardStepNameFor(element) {
+        var stepButton = wizardStepButtonFor(element);
+        return stepButton ? stepButton.textContent.trim().replace(/^(\d+)\.\s*/, 'Step $1: ') : '';
+    }
+
+    function neededFieldLabel(field) {
+        if (field.getAttribute('data-submit-label')) {
+            return field.getAttribute('data-submit-label');
+        }
+        var label = (field.id && document.querySelector('label[for="' + field.id + '"]')) || field.closest('label');
+        if (!label) {
+            return field.name;
+        }
+        var copy = label.cloneNode(true);
+        copy.querySelectorAll('.submit-needed').forEach(function (tag) {
+            tag.remove();
+        });
+        return copy.textContent.replace(/\*/g, '').replace(/\s+/g, ' ').trim();
+    }
+
+    function submitRuleApplies(field) {
+        var rule = field.getAttribute('data-submit-required');
+        if (!rule) {
+            return true;
+        }
+        var parts = rule.split('=');
+        var other = field.form ? field.form.elements[parts[0]] : null;
+        return !!other && other.value === parts.slice(1).join('=');
+    }
+
+    // Returns '' when the field is fine, otherwise 'empty' or 'format'.
+    function neededFieldProblem(field, forSubmit) {
+        var empty = field.type === 'checkbox' ? !field.checked : field.value.trim() === '';
+        if (field.hasAttribute('required')) {
+            if (empty) {
+                return 'empty';
+            }
+            if (!field.validity.valid) {
+                return 'format';
+            }
+        }
+        if (forSubmit && field.hasAttribute('data-submit-required') && submitRuleApplies(field) && empty) {
+            return 'empty';
+        }
+        return '';
+    }
+
+    function neededMarkTarget(field) {
+        return field.type === 'checkbox' ? (field.closest('.checkbox-row') || field) : field;
+    }
+
+    function clearNeededMarks(form) {
+        form.querySelectorAll('[data-needed-mark]').forEach(function (field) {
+            field.removeAttribute('aria-invalid');
+            field.removeAttribute('data-needed-mark');
+            neededMarkTarget(field).classList.remove('is-missing');
+        });
+        document.querySelectorAll('.wizard-step.has-missing').forEach(function (step) {
+            step.classList.remove('has-missing');
+        });
+    }
+
+    function neededSummaryFor(form) {
+        var summary = form.querySelector('.missing-summary');
+        if (!summary) {
+            summary = document.createElement('div');
+            summary.className = 'missing-summary';
+            summary.setAttribute('role', 'alert');
+            form.insertBefore(summary, form.querySelector('.wizard-panel') || form.firstChild);
+        }
+        return summary;
+    }
+
+    // Mark the fields and draw the list. Returns the fields that still need attention.
+    function showNeededSummary(form, forSubmit) {
+        clearNeededMarks(form);
+        var problems = [];
+        form.querySelectorAll('[required], [data-submit-required]').forEach(function (field) {
+            var problem = neededFieldProblem(field, forSubmit);
+            if (problem) {
+                problems.push({ field: field, problem: problem });
+            }
+        });
+        // On Submit the privacy box joins the list when other things are missing too.
+        var consent = form.querySelector('input[type="checkbox"][data-consent-required]');
+        var consentMissing = forSubmit && problems.length > 0 && !!consent && !consent.checked;
+
+        var summary = neededSummaryFor(form);
+        summary.textContent = '';
+        summary.classList.remove('is-done');
+        if (problems.length === 0) {
+            summary.hidden = true;
+            return [];
+        }
+        summary.hidden = false;
+        var count = problems.length + (consentMissing ? 1 : 0);
+        var heading = document.createElement('p');
+        heading.className = 'missing-heading';
+        heading.textContent = (forSubmit ? 'Before you submit, please fill in ' : 'Before you save, please fix ')
+            + (count === 1 ? 'this:' : 'these ' + count + ' things:');
+        summary.appendChild(heading);
+
+        var list = document.createElement('ul');
+        var addItem = function (field, text) {
+            var item = document.createElement('li');
+            var link = document.createElement('button');
+            link.type = 'button';
+            link.className = 'missing-link';
+            link.textContent = text;
+            link.addEventListener('click', function () {
+                openWizardStepFor(field);
+                field.focus({ preventScroll: true });
+                neededMarkTarget(field).scrollIntoView({ block: 'center' });
+            });
+            item.appendChild(link);
+            var stepName = wizardStepNameFor(field);
+            if (stepName) {
+                var step = document.createElement('span');
+                step.className = 'missing-step';
+                step.textContent = ' · ' + stepName;
+                item.appendChild(step);
+            }
+            list.appendChild(item);
+        };
+        problems.forEach(function (entry) {
+            var field = entry.field;
+            field.setAttribute('aria-invalid', 'true');
+            field.setAttribute('data-needed-mark', '');
+            neededMarkTarget(field).classList.add('is-missing');
+            var stepButton = wizardStepButtonFor(field);
+            if (stepButton) {
+                stepButton.classList.add('has-missing');
+            }
+            addItem(field, neededFieldLabel(field) + (entry.problem === 'format' ? ' (check the format)' : ''));
+        });
+        if (consentMissing) {
+            var box = consent.closest('.consent-box');
+            var message = form.querySelector('[data-consent-error]');
+            if (box) {
+                box.classList.add('is-missing');
+            }
+            if (message) {
+                message.hidden = false;
+            }
+            consent.setAttribute('aria-invalid', 'true');
+            addItem(consent, 'Privacy consent');
+        }
+        summary.appendChild(list);
+        if (forSubmit) {
+            var note = document.createElement('p');
+            note.className = 'missing-note';
+            note.textContent = 'Fields marked "Needed to submit" can stay empty when you Save Draft.';
+            summary.appendChild(note);
+        }
+        return problems.map(function (entry) {
+            return entry.field;
+        });
+    }
+
+    // Small "Needed to submit" tags next to the labels, and one line that explains the marks.
+    document.querySelectorAll('form').forEach(function (form) {
+        var submitNeeded = form.querySelectorAll('[data-submit-required]');
+        if (submitNeeded.length === 0) {
+            return;
+        }
+        submitNeeded.forEach(function (field) {
+            var label = field.id ? form.querySelector('label[for="' + field.id + '"]') : null;
+            if (!label || label.textContent.indexOf('*') !== -1 || label.querySelector('.submit-needed')) {
+                return;
+            }
+            var tag = document.createElement('span');
+            tag.className = 'submit-needed';
+            tag.textContent = 'Needed to submit';
+            label.appendChild(tag);
+        });
+        var legend = document.createElement('p');
+        legend.className = 'form-legend';
+        legend.textContent = '* = needed even for Save Draft. "Needed to submit" = can stay empty in a draft, but must be filled in before you submit.';
+        form.insertBefore(legend, form.querySelector('.wizard-panel') || form.firstChild);
+    });
+
+    document.addEventListener('submit', function (event) {
+        var form = event.target;
+        if (!(form instanceof HTMLFormElement) || event.defaultPrevented || !form.querySelector('[data-submit-required]')) {
+            return;
+        }
+        var submitter = event.submitter || document.activeElement;
+        var forSubmit = !!submitter && submitter.value === 'submit';
+        form.setAttribute('data-needed-for', forSubmit ? 'submit' : 'draft');
+        var missing = showNeededSummary(form, forSubmit);
+        if (missing.length === 0) {
+            return; // the privacy check below still runs
+        }
+        event.preventDefault();
+        openWizardStepFor(missing[0]);
+        missing[0].focus({ preventScroll: true });
+        neededMarkTarget(missing[0]).scrollIntoView({ block: 'center' });
+    }, true);
+
+    // Update the list while the student fixes things.
+    ['input', 'change'].forEach(function (type) {
+        document.addEventListener(type, function (event) {
+            var form = event.target && event.target.form;
+            var summary = form ? form.querySelector('.missing-summary') : null;
+            if (!summary || summary.hidden) {
+                return;
+            }
+            var forSubmit = form.getAttribute('data-needed-for') === 'submit';
+            if (showNeededSummary(form, forSubmit).length === 0) {
+                summary.hidden = false;
+                summary.classList.add('is-done');
+                var done = document.createElement('p');
+                done.className = 'missing-heading';
+                var consentBox = form.querySelector('input[type="checkbox"][data-consent-required]');
+                done.textContent = !forSubmit
+                    ? 'All set. You can press Save Draft now.'
+                    : consentBox && !consentBox.checked
+                        ? 'Almost done: tick the privacy box in Step 6, then press Submit Application.'
+                        : 'All set. You can press Submit Application now.';
+                summary.appendChild(done);
+            }
+        });
+    });
+
+    /*
      * Privacy consent: a form with a [data-consent-required] checkbox is not sent until it is ticked.
      * data-consent-for="submit" limits this to the button with value="submit" (so "Save Draft" still works).
      * In the step-by-step registration form, it opens the step that holds the box.

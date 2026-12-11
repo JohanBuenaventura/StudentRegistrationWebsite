@@ -402,6 +402,10 @@ render_header('Online Registration', 'student_apply');
         <button type="button" class="wizard-step" data-step="6">6. Review &amp; Submit</button>
     </div>
 
+    <?php /* "Needed" marks for ui.js (it lists what is missing and opens that step):
+             required             = the server refuses Save Draft and Submit without it
+             data-submit-required = the server refuses Submit without it (follows $validationRules above)
+             data-submit-required="classification=Returning" = only when that field has that value */ ?>
     <form method="POST" action="apply.php" id="applicationForm" novalidate>
         <input type="hidden" name="csrf_token" value="<?= e(csrf_token()) ?>">
         <?php if ($existingApp): ?>
@@ -422,7 +426,7 @@ render_header('Online Registration', 'student_apply');
                 </div>
                 <div class="form-group">
                     <label for="date_of_birth">Date of Birth</label>
-                    <input type="date" id="date_of_birth" name="date_of_birth" value="<?= e($formData['date_of_birth']) ?>">
+                    <input type="date" id="date_of_birth" name="date_of_birth" value="<?= e($formData['date_of_birth']) ?>" <?= $validationRules['require_dob_on_submit'] ? 'data-submit-required' : '' ?>>
                 </div>
                 <div class="form-group">
                     <label for="sex">Sex</label>
@@ -434,11 +438,11 @@ render_header('Online Registration', 'student_apply');
                 </div>
                 <div class="form-group">
                     <label for="contact_no">Contact Number</label>
-                    <input type="text" id="contact_no" name="contact_no" placeholder="e.g. 09171234567" value="<?= e($formData['contact_no']) ?>">
+                    <input type="text" id="contact_no" name="contact_no" placeholder="e.g. 09171234567" value="<?= e($formData['contact_no']) ?>" <?= $validationRules['require_contact_on_submit'] ? 'data-submit-required' : '' ?>>
                 </div>
                 <div class="form-group form-full">
                     <label for="address">Complete Address</label>
-                    <input type="text" id="address" name="address" placeholder="Street, Barangay, City/Municipality, Province" value="<?= e($formData['address']) ?>">
+                    <input type="text" id="address" name="address" placeholder="Street, Barangay, City/Municipality, Province" value="<?= e($formData['address']) ?>" <?= $validationRules['require_address_on_submit'] ? 'data-submit-required' : '' ?>>
                 </div>
             </div>
         </div>
@@ -457,11 +461,11 @@ render_header('Online Registration', 'student_apply');
                 </div>
                 <div class="form-group" id="studentNoGroup">
                     <label for="student_no">Existing Student Number (Returning Students)</label>
-                    <input type="text" id="student_no" name="student_no" placeholder="e.g. 2025-0012" value="<?= e($formData['student_no']) ?>">
+                    <input type="text" id="student_no" name="student_no" placeholder="e.g. 2025-0012" value="<?= e($formData['student_no']) ?>" <?= $validationRules['require_student_no_for_returning'] ? 'data-submit-required="classification=Returning"' : '' ?>>
                 </div>
                 <div class="form-group">
                     <label for="school_year">School Year</label>
-                    <input type="text" id="school_year" name="school_year" value="<?= e($formData['school_year']) ?>" required>
+                    <input type="text" id="school_year" name="school_year" value="<?= e($formData['school_year']) ?>" pattern="\d{4}-\d{4}" required>
                 </div>
                 <div class="form-group">
                     <label for="semester">Semester</label>
@@ -481,7 +485,7 @@ render_header('Online Registration', 'student_apply');
                 </div>
                 <div class="form-group">
                     <label for="course_id">Course / Program *</label>
-                    <select id="course_id" name="course_id">
+                    <select id="course_id" name="course_id" data-submit-required>
                         <option value="">Select a course...</option>
                         <?php foreach ($courses as $course): ?>
                             <option value="<?= (int)$course['id'] ?>" <?= (string)$course['id'] === $formData['course_id'] ? 'selected' : '' ?>>
@@ -507,15 +511,15 @@ render_header('Online Registration', 'student_apply');
             <div class="form-grid">
                 <div class="form-group">
                     <label for="guardian_name">Parent / Guardian Full Name</label>
-                    <input type="text" id="guardian_name" name="guardian_name" value="<?= e($formData['guardian_name']) ?>">
+                    <input type="text" id="guardian_name" name="guardian_name" value="<?= e($formData['guardian_name']) ?>" <?= $validationRules['require_guardian_on_submit'] ? 'data-submit-required' : '' ?>>
                 </div>
                 <div class="form-group">
                     <label for="guardian_relationship">Relationship</label>
-                    <input type="text" id="guardian_relationship" name="guardian_relationship" placeholder="e.g. Mother, Father, Guardian" value="<?= e($formData['guardian_relationship']) ?>">
+                    <input type="text" id="guardian_relationship" name="guardian_relationship" placeholder="e.g. Mother, Father, Guardian" value="<?= e($formData['guardian_relationship']) ?>" <?= $validationRules['require_guardian_on_submit'] ? 'data-submit-required' : '' ?>>
                 </div>
                 <div class="form-group">
                     <label for="guardian_contact">Guardian Contact Number</label>
-                    <input type="text" id="guardian_contact" name="guardian_contact" value="<?= e($formData['guardian_contact']) ?>">
+                    <input type="text" id="guardian_contact" name="guardian_contact" value="<?= e($formData['guardian_contact']) ?>" <?= $validationRules['require_guardian_on_submit'] ? 'data-submit-required' : '' ?>>
                 </div>
                 <div class="form-group">
                     <label for="guardian_address">Guardian Address</label>
@@ -530,7 +534,7 @@ render_header('Online Registration', 'student_apply');
             <div class="form-grid">
                 <div class="form-group">
                     <label for="prev_school_name">Previous School Name</label>
-                    <input type="text" id="prev_school_name" name="prev_school_name" value="<?= e($formData['prev_school_name']) ?>">
+                    <input type="text" id="prev_school_name" name="prev_school_name" value="<?= e($formData['prev_school_name']) ?>" <?= $validationRules['require_previous_school_on_submit'] ? 'data-submit-required' : '' ?>>
                 </div>
                 <div class="form-group">
                     <label for="prev_grade_level">Last Grade / Year Level Completed</label>
@@ -580,7 +584,7 @@ render_header('Online Registration', 'student_apply');
             <div class="review-grid" id="reviewSummary"></div>
 
             <label class="checkbox-row">
-                <input type="checkbox" name="confirm_submit" value="1">
+                <input type="checkbox" name="confirm_submit" value="1" data-submit-required data-submit-label="Confirm that your information is true and accurate">
                 <span>I confirm that all information provided in this registration application is true and accurate.</span>
             </label>
 
