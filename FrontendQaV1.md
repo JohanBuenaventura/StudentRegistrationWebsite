@@ -183,6 +183,17 @@ localStorage.setItem('wmsu-session-ping', Date.now() - 22 * 60 * 1000)
 | DC-04 | Registrar | Reject one document, reload. | The note counts it as rejected. | Real | | |
 | DC-05 | Registrar | Verify every document, reload. | No note. The Approve question is the normal "Approve this application and enroll student?". | Real | | |
 
+## 15. Certificate of Registration
+
+| ID | Who | Steps | Expected | Type | Desktop | Phone |
+|---|---|---|---|---|---|---|
+| CR-01 | Student (not yet approved) | Dashboard → **Track** on a Draft, Submitted or Under Review application. | No certificate card. | Look | | |
+| CR-02 | Student (approved) | Dashboard → **Track** on the Approved application. | A "Certificate of Registration" card under the details, with student no., name, program, year, classification, school year, semester, campus, date approved and reference no. | Look | | |
+| CR-03 | Same | Check the values. | They match the dashboard and the registrar's records. A name with ñ or an apostrophe shows correctly. | Look | | |
+| CR-04 | Same | Press **Print Certificate**. | The print preview shows **only** the certificate: no menu, buttons, history or demo bar. Colors show. | Real | | — |
+| CR-05 | Same | In the print window choose "Save as PDF". | A one-page PDF of the certificate. | Real | | — |
+| CR-06 | Same | Phone width. | The fields stack in one column and stay readable. | Look | — | |
+
 ---
 
 ## Known limits of version 1
