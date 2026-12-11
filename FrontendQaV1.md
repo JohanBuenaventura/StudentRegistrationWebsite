@@ -117,6 +117,18 @@ It is updated with every frontend change. The backend hand-off notes are in `For
 | RP-04 | Registrar | Phone width: open Reports. | Long program names wrap onto several lines. The tables do not scroll sideways. | Look | — | |
 | RP-05 | Registrar | Press **Print Report** and look at the preview. | The bars show in the printout. | Look | | — |
 
+## 10. Audit logs
+
+| ID | Who | Steps | Expected | Type | Desktop | Phone |
+|---|---|---|---|---|---|---|
+| AL-01 | Registrar | Open **Audit Logs**. | Below the "All Action Types" bar, a second bar with From date, To date, User, Search details, **Clear**, **Download CSV**, and "Showing N of N events on this page." | Look | | |
+| AL-02 | Registrar | Pick a name under **User**. | Only that person's rows stay, and the count drops. | Real | | |
+| AL-03 | Registrar | Set **From date** to today. | Only today's rows stay. | Real | | |
+| AL-04 | Registrar | Type a word that is in no row (e.g. `zzzz`). | The table hides and a "No events on this page match these filters" note shows. | Real | | |
+| AL-05 | Registrar | Press **Clear**. | All fields empty, all rows back. | Real | | |
+| AL-06 | Registrar | Filter to a few rows, press **Download CSV**, open the file in Excel. | One header row plus only the rows that were shown. Names with ñ or apostrophes look right. | Real | | |
+| AL-07 | Registrar | Pick an action type in the top bar and press **Filter**, then use the quick filters. | The quick filters work on the rows the top filter returned. | Real | | |
+
 ---
 
 ## Known limits of version 1
