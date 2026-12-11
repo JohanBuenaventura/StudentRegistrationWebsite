@@ -681,4 +681,120 @@
             studentMain.insertBefore(banner, firstAlert ? firstAlert.nextSibling : studentMain.firstChild);
         }
     }
+
+    /* ---------------------------------------------------------------
+     * DEMO: announcements
+     *  - admin/settings.php: post and delete announcements for students
+     *  - student/dashboard.php: newest announcements at the top
+     * Real version needs: an announcements table (title, body, posted_by,
+     * posted_at, optional expires_at), admin POST/delete, and a query on the
+     * student dashboard. Show the text with e() only.
+     * Demo: saved in this browser only (wmsu-demo:announcements).
+     * --------------------------------------------------------------- */
+    var formatPosted = function (iso) {
+        var date = new Date(iso);
+        return isNaN(date) ? '' : date.toLocaleString('en-US', { month: 'short', day: 'numeric', year: 'numeric', hour: 'numeric', minute: '2-digit' });
+    };
+
+    if (Demo.role === 'admin' && Demo.onPage('/admin/settings.php')) {
+        var settingsGrid = document.querySelector('#main .split-layout');
+        if (settingsGrid) {
+            var news = Demo.get('announcements', []);
+            var titleInput = Demo.el('input', { type: 'text', id: 'demo-news-title', maxlength: '100', placeholder: 'e.g. Enrollment for 2nd Semester is open' });
+            var bodyInput = Demo.el('textarea', { id: 'demo-news-body', maxlength: '500', rows: '3', placeholder: 'What students need to know (up to 500 characters)' });
+            var newsError = demoError();
+            var newsList = Demo.el('ul', { className: 'demo-news-list' });
+
+            var drawAdminNews = function () {
+                newsList.textContent = '';
+                if (news.length === 0) {
+                    newsList.appendChild(Demo.el('li', { className: 'demo-note' }, ['No announcements yet.']));
+                    return;
+                }
+                news.forEach(function (item) {
+                    newsList.appendChild(Demo.el('li', {}, [
+                        Demo.el('div', {}, [
+                            Demo.el('strong', {}, [item.title]),
+                            Demo.el('small', { className: 'demo-news-date' }, [' · ' + formatPosted(item.at)]),
+                            Demo.el('p', {}, [item.body])
+                        ]),
+                        Demo.el('button', {
+                            type: 'button',
+                            className: 'btn btn-danger btn-sm',
+                            onclick: function () {
+                                if (!window.confirm('Delete the announcement "' + item.title + '"?')) {
+                                    return;
+                                }
+                                news = news.filter(function (other) { return other.id !== item.id; });
+                                Demo.set('announcements', news);
+                                drawAdminNews();
+                                Demo.toast('Announcement deleted.');
+                            }
+                        }, ['Delete'])
+                    ]));
+                });
+            };
+
+            var newsCard = Demo.el('section', { className: 'card demo-panel demo-news-admin' }, [
+                Demo.el('div', { className: 'card-header' }, [
+                    Demo.el('div', {}, [
+                        Demo.el('h2', {}, ['Announcements for students ', Demo.tag()]),
+                        Demo.el('p', { className: 'subtitle' }, ['Shown at the top of every student dashboard, newest first.'])
+                    ])
+                ]),
+                Demo.el('div', { className: 'form-group' }, [Demo.el('label', { 'for': 'demo-news-title' }, ['Title']), titleInput]),
+                Demo.el('div', { className: 'form-group' }, [Demo.el('label', { 'for': 'demo-news-body' }, ['Message']), bodyInput]),
+                newsError,
+                Demo.el('div', { className: 'form-actions' }, [
+                    Demo.el('button', {
+                        type: 'button',
+                        className: 'btn btn-primary btn-sm',
+                        onclick: function () {
+                            var title = titleInput.value.trim();
+                            var body = bodyInput.value.trim();
+                            if (!title || !body) {
+                                showDemoError(newsError, 'Please write both a title and a message.');
+                                return;
+                            }
+                            newsError.hidden = true;
+                            news.unshift({ id: String(Date.now()), title: title.slice(0, 100), body: body.slice(0, 500), at: new Date().toISOString() });
+                            Demo.set('announcements', news);
+                            titleInput.value = '';
+                            bodyInput.value = '';
+                            drawAdminNews();
+                            Demo.toast('Announcement posted. Students in this browser see it on their dashboard.');
+                        }
+                    }, ['Post announcement'])
+                ]),
+                Demo.el('h3', { className: 'demo-news-heading' }, ['Posted']),
+                newsList
+            ]);
+            settingsGrid.parentNode.insertBefore(newsCard, settingsGrid);
+            drawAdminNews();
+        }
+    }
+
+    if (Demo.role === 'student' && Demo.onPage('/student/dashboard.php')) {
+        var studentNews = Demo.get('announcements', []);
+        var dashboardMain = document.getElementById('main');
+        var statsRow = dashboardMain ? dashboardMain.querySelector('.stats-grid') : null;
+        if (studentNews.length > 0 && statsRow) {
+            var shownNews = studentNews.slice(0, 3);
+            dashboardMain.insertBefore(Demo.el('section', { className: 'card demo-panel demo-news', 'aria-labelledby': 'demo-news-title-heading' }, [
+                Demo.el('h2', { id: 'demo-news-title-heading', className: 'section-subtitle' }, ['Announcements ', Demo.tag()]),
+                Demo.el('ul', { className: 'demo-news-list' }, shownNews.map(function (item) {
+                    return Demo.el('li', {}, [
+                        Demo.el('div', {}, [
+                            Demo.el('strong', {}, [item.title]),
+                            Demo.el('small', { className: 'demo-news-date' }, [' · ' + formatPosted(item.at)]),
+                            Demo.el('p', {}, [item.body])
+                        ])
+                    ]);
+                })),
+                studentNews.length > shownNews.length
+                    ? Demo.el('p', { className: 'demo-note' }, ['Showing the 3 newest of ' + studentNews.length + ' announcements.'])
+                    : null
+            ]), statsRow);
+        }
+    }
 })();

@@ -306,6 +306,47 @@
     color: var(--danger-text);
 }
 
+/* Announcements demo */
+.demo-news-admin,
+.demo-news {
+    margin-bottom: 1.5rem;
+}
+
+.demo-news-heading {
+    margin: 1.25rem 0 0.5rem;
+    font-size: 0.95rem;
+}
+
+.demo-news-list {
+    margin: 0;
+    padding: 0;
+    list-style: none;
+}
+
+.demo-news-list li {
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-start;
+    gap: 1rem;
+    padding: 0.75rem 0;
+    border-bottom: 1px solid var(--border);
+}
+
+.demo-news-list li:last-child {
+    border-bottom: 0;
+}
+
+.demo-news-list p {
+    margin: 0.25rem 0 0;
+    font-size: 0.9rem;
+    white-space: pre-line;
+    overflow-wrap: anywhere;
+}
+
+.demo-news-date {
+    color: var(--text-muted);
+}
+
 @media print {
     .demo-bar,
     .demo-toasts,
