@@ -314,6 +314,21 @@ Use the **same browser** for the admin and student steps.
 | UW-07 | Student | Submit a form the server refuses (e.g. Sign Up with a taken username) → leave. | The question appears (the shown values are not saved). | Real | | |
 | UW-08 | Admin | Courses: type a course code → press **Back** in the browser. | The question appears. | Real | | |
 
+## 25. Drag and drop uploads
+
+| ID | Who | Steps | Expected | Type | Desktop | Phone |
+|---|---|---|---|---|---|---|
+| DD-01 | Student | Requirements page. | The file box sits in a dashed area: "Drag a file here, or use the button below." and "PDF, JPG or PNG · up to 5 MB". | Look | | |
+| DD-02 | Student | Drag a small PDF onto the area. | The area turns crimson while dragging. After the drop: the name and size, a "PDF" tile, and "Ready. Press Upload Requirement…". | Real | | |
+| DD-03 | Student | Drop a photo (JPG/PNG). | A small preview of the photo appears. | Real | | |
+| DD-04 | Student | Drop a Word file, then an iPhone HEIC photo. | Refused with a clear message each time; the file box is emptied. | Real | | |
+| DD-05 | Student | Drop a PDF over 5 MB. | Refused: "… over the 5 MB limit …". | Real | | |
+| DD-06 | Student | Drop a 3 MB file → Upload. | A yellow warning before upload. The server may refuse it until B1 is fixed. | Real | | |
+| DD-07 | Student | Drop two files at once. | Only the first is used, with a note. | Real | | |
+| DD-08 | Student | Drop a file on the page header (outside the area). | Nothing happens (the page stays). | Real | | |
+| DD-09 | Student | Choose a file with the button instead (and on a phone). | Same checks and messages. | Real | | |
+| DD-10 | Student | Press **Replace** on a document, then drop a file → Upload. | The requirement is selected and the new file uploads. | Real | | |
+
 ## Known limits of version 1
 
 - Demo data lives only in the browser where it was made. For example, an announcement "posted" by the admin only shows for a student signed in **in the same browser**.
