@@ -29,6 +29,7 @@ function render_header(string $pageTitle, string $activeNav = ''): void
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <script>document.documentElement.className += ' js';</script>
     <title><?= e($pageTitle) ?> — WMSU Office of the University Registrar</title>
     <link rel="stylesheet" href="<?= e($base) ?>style.css">
     <script src="<?= e($base) ?>ui.js" defer></script>
@@ -45,6 +46,12 @@ function render_header(string $pageTitle, string $activeNav = ''): void
                 </span>
             </a>
 
+            <button type="button" class="nav-toggle" aria-expanded="false" aria-controls="site-nav">
+                <span class="nav-toggle-bars" aria-hidden="true"></span>
+                <span>Menu</span>
+            </button>
+
+            <div class="nav-panel" id="site-nav">
             <nav class="nav-links" aria-label="Primary navigation">
                 <?php if ($role === 'student'): ?>
                     <a href="<?= e($base) ?>student/dashboard.php" class="nav-link <?= $activeNav === 'student_dashboard' ? 'active' : '' ?>">Dashboard</a>
@@ -82,6 +89,7 @@ function render_header(string $pageTitle, string $activeNav = ''): void
                 <?php else: ?>
                     <a href="<?= e($base) ?>login.php" class="btn btn-primary btn-sm">Sign In</a>
                 <?php endif; ?>
+            </div>
             </div>
         </div>
     </header>

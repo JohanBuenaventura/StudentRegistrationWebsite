@@ -26,6 +26,38 @@
         }
     });
 
+    // Phone menu: the "Menu" button opens and closes the links drawer.
+    var navToggle = document.querySelector('.nav-toggle');
+    var navPanel = document.getElementById('site-nav');
+    if (navToggle && navPanel) {
+        var setMenuOpen = function (open) {
+            navPanel.classList.toggle('is-open', open);
+            navToggle.setAttribute('aria-expanded', open ? 'true' : 'false');
+        };
+        navToggle.addEventListener('click', function () {
+            setMenuOpen(navToggle.getAttribute('aria-expanded') !== 'true');
+        });
+        // Escape closes the menu and puts focus back on the button.
+        document.addEventListener('keydown', function (event) {
+            if (event.key === 'Escape' && navToggle.getAttribute('aria-expanded') === 'true') {
+                setMenuOpen(false);
+                navToggle.focus();
+            }
+        });
+        // Back on a wide screen, reset the drawer.
+        var wideScreen = window.matchMedia('(min-width: 961px)');
+        var onWidthChange = function (event) {
+            if (event.matches) {
+                setMenuOpen(false);
+            }
+        };
+        if (wideScreen.addEventListener) {
+            wideScreen.addEventListener('change', onWidthChange);
+        } else if (wideScreen.addListener) {
+            wideScreen.addListener(onWidthChange);
+        }
+    }
+
     // Tell screen readers which menu link is the current page.
     document.querySelectorAll('.nav-link.active').forEach(function (link) {
         link.setAttribute('aria-current', 'page');
