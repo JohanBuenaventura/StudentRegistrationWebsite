@@ -732,11 +732,11 @@
      */
     var signedInRole = document.body.getAttribute('data-role');
     if (signedInRole && scriptSrc && window.fetch && window.URL) {
-        var SESSION_MS = 24 * 60 * 1000;
-        var WARN_MS = 21 * 60 * 1000;
+        var SESSION_MS = 120 * 60 * 1000;
+        var WARN_MS = 115 * 60 * 1000;
         var QUIET_REFRESH_MS = 10 * 60 * 1000;
         var PING_KEY = 'wmsu-session-ping';
-        var pingUrl = new URL('help.php', scriptSrc).href;
+        var pingUrl = new URL('session_ping.php', scriptSrc).href;
         var logoutUrl = new URL('logout.php', scriptSrc).href;
         var loginUrl = new URL('login.php', scriptSrc).href;
         var memoryPing = Date.now();
@@ -762,12 +762,11 @@
         };
         writePing(Date.now()); // loading this page was a request
 
-        // Load help.php (no database, no forms). Resolves true if still signed in.
+        // Ping session_ping.php (no database). Resolves true if HTTP 204.
         var refreshSession = function () {
             return window.fetch(pingUrl, { credentials: 'same-origin', cache: 'no-store' })
-                .then(function (response) { return response.text(); })
-                .then(function (html) {
-                    var stillSignedIn = html.indexOf('data-role="' + signedInRole + '"') !== -1;
+                .then(function (response) {
+                    var stillSignedIn = response.status === 204;
                     if (stillSignedIn) {
                         writePing(Date.now());
                     }
@@ -795,10 +794,19 @@
 
             var actions = document.createElement('div');
             actions.className = 'session-dialog-actions';
-            signOutLink = document.createElement('a');
+            signOutLink = document.createElement('button');
+            signOutLink.type = 'button';
             signOutLink.className = 'btn btn-secondary';
-            signOutLink.href = logoutUrl;
             signOutLink.textContent = 'Sign out now';
+            signOutLink.addEventListener('click', function () {
+                var logoutForm = document.querySelector('form[action$="logout.php"]');
+                if (logoutForm) {
+                    allowUnload();
+                    logoutForm.submit();
+                } else {
+                    window.location.href = loginUrl;
+                }
+            });
             stayButton = document.createElement('button');
             stayButton.type = 'button';
             stayButton.className = 'btn btn-primary';

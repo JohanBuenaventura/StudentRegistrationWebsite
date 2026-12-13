@@ -14,7 +14,7 @@ function render_header(string $pageTitle, string $activeNav = ''): void
     $homeHref = $base . ($role === 'student' ? 'student/dashboard.php' : 'registrar/dashboard.php');
     $unreadNotifs = 0;
 
-    if ($user && isset($pdo) && $pdo instanceof PDO && $role === 'student') {
+    if ($user && isset($pdo) && $pdo instanceof PDO) {
         try {
             $nStmt = $pdo->prepare('SELECT COUNT(*) FROM notifications WHERE user_id = :uid AND is_read = 0');
             $nStmt->execute(['uid' => (int)$user['id']]);
@@ -33,11 +33,6 @@ function render_header(string $pageTitle, string $activeNav = ''): void
     <title><?= e($pageTitle) ?> — WMSU Office of the University Registrar</title>
     <link rel="stylesheet" href="<?= e($base) ?>style.css">
     <script src="<?= e($base) ?>ui.js" defer></script>
-    <?php /* DEMO BUTTONS START: fake buttons for features that have no server side yet.
-             Remove this block, sim.js and sim.css when the backend is ready (see ForBackendDev.md). */ ?>
-    <link rel="stylesheet" href="<?= e($base) ?>sim.css">
-    <script src="<?= e($base) ?>sim.js" defer></script>
-    <?php /* DEMO BUTTONS END */ ?>
 </head>
 <body data-role="<?= e($role) ?>">
     <a class="skip-link" href="#main">Skip to main content</a>
@@ -74,6 +69,9 @@ function render_header(string $pageTitle, string $activeNav = ''): void
                     <a href="<?= e($base) ?>view_students.php" class="nav-link <?= $activeNav === 'students' ? 'active' : '' ?>">Students</a>
                     <a href="<?= e($base) ?>courses.php" class="nav-link <?= $activeNav === 'courses' ? 'active' : '' ?>">Courses</a>
                     <a href="<?= e($base) ?>reports.php" class="nav-link <?= $activeNav === 'reports' ? 'active' : '' ?>">Reports</a>
+                    <a href="<?= e($base) ?>notifications.php" class="nav-link <?= $activeNav === 'notifications' ? 'active' : '' ?>">
+                        Notifications<?php if ($unreadNotifs > 0): ?> <span class="notif-count"><?= $unreadNotifs ?></span><?php endif; ?>
+                    </a>
                     <a href="<?= e($base) ?>logs.php" class="nav-link <?= $activeNav === 'logs' ? 'active' : '' ?>">Audit Logs</a>
                     <?php if ($role === 'admin'): ?>
                         <a href="<?= e($base) ?>admin/users.php" class="nav-link <?= $activeNav === 'admin_users' ? 'active' : '' ?>">Users</a>
@@ -93,7 +91,10 @@ function render_header(string $pageTitle, string $activeNav = ''): void
                         <?= e($user['full_name']) ?>
                         <small>(<?= e($user['role']) ?>)</small>
                     </span>
-                    <a href="<?= e($base) ?>logout.php" class="btn btn-secondary btn-sm">Sign Out</a>
+                    <form method="POST" action="<?= e($base) ?>logout.php" class="inline-form">
+                        <input type="hidden" name="csrf_token" value="<?= e(csrf_token()) ?>">
+                        <button type="submit" class="btn btn-secondary btn-sm">Sign Out</button>
+                    </form>
                 <?php else: ?>
                     <a href="<?= e($base) ?>login.php" class="btn btn-primary btn-sm">Sign In</a>
                 <?php endif; ?>

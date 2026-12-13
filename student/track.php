@@ -152,12 +152,23 @@ render_header('Application Tracking', 'student_dashboard');
                 <div><dt>School Year</dt><dd><?= e($application['school_year']) ?></dd></div>
                 <div><dt>Semester</dt><dd><?= e($application['semester']) ?></dd></div>
                 <div><dt>Campus</dt><dd><?= e($application['campus']) ?></dd></div>
-                <div><dt>Date Approved</dt><dd><?= $application['reviewed_at'] ? e(date('F j, Y', strtotime($application['reviewed_at']))) : '—' ?></dd></div>
-                <div class="cor-wide"><dt>Reference No.</dt><dd><code><?= e($application['reference_no']) ?></code></dd></div>
+                <div><dt>Date Approved</dt><dd><?= ($application['approved_at'] ?? $application['reviewed_at']) ? e(date('F j, Y', strtotime($application['approved_at'] ?? $application['reviewed_at']))) : '—' ?></dd></div>
+                <div><dt>Reference No.</dt><dd><code><?= e($application['reference_no']) ?></code></dd></div>
+                <div>
+                    <dt>Verification Code</dt>
+                    <dd>
+                        <?php if (!empty($application['cor_token'])): ?>
+                            <code><?= e($application['cor_token']) ?></code>
+                            &middot; <a href="../verify.php?code=<?= e(urlencode($application['cor_token'])) ?>" target="_blank" rel="noopener">Verify</a>
+                        <?php else: ?>
+                            —
+                        <?php endif; ?>
+                    </dd>
+                </div>
             </dl>
 
             <p class="cor-foot">
-                To check this certificate, the Office of the University Registrar looks up the reference number in the portal.
+                To verify this certificate online, visit <code>verify.php?code=...</code> or enter the verification code above.
                 Printed <?= e(date('F j, Y')) ?> from the WMSU Registrar Portal.
             </p>
         </div>

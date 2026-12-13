@@ -8,9 +8,10 @@ if (is_logged_in()) {
 }
 
 $formData = [
-    'full_name' => '',
-    'email'     => '',
-    'username'  => '',
+    'full_name'       => '',
+    'email'           => '',
+    'username'        => '',
+    'privacy_consent' => false,
 ];
 $errors = [];
 
@@ -19,16 +20,17 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         $errors[] = 'Invalid session token. Please refresh and try again.';
     }
 
-    $formData['full_name'] = trim($_POST['full_name'] ?? '');
-    $formData['email']     = trim($_POST['email'] ?? '');
-    $formData['username']  = trim($_POST['username'] ?? '');
-    $password              = $_POST['password'] ?? '';
-    $confirmPassword       = $_POST['confirm_password'] ?? '';
+    $formData['full_name']       = trim($_POST['full_name'] ?? '');
+    $formData['email']           = trim($_POST['email'] ?? '');
+    $formData['username']        = trim($_POST['username'] ?? '');
+    $formData['privacy_consent'] = !empty($_POST['privacy_consent']);
+    $password                    = $_POST['password'] ?? '';
+    $confirmPassword             = $_POST['confirm_password'] ?? '';
 
-    if ($formData['full_name'] === '' || strlen($formData['full_name']) > 100) {
+    if ($formData['full_name'] === '' || utf8_len($formData['full_name']) > 100) {
         $errors[] = 'Full name is required (max 100 characters).';
     }
-    if (!filter_var($formData['email'], FILTER_VALIDATE_EMAIL) || strlen($formData['email']) > 100) {
+    if (!filter_var($formData['email'], FILTER_VALIDATE_EMAIL) || utf8_len($formData['email']) > 100) {
         $errors[] = 'Please provide a valid email address (max 100 characters).';
     }
     if (!preg_match('/^[A-Za-z0-9_.\-]{3,50}$/', $formData['username'])) {
@@ -39,6 +41,9 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     }
     if ($password !== $confirmPassword) {
         $errors[] = 'Password and confirmation do not match.';
+    }
+    if (!$formData['privacy_consent']) {
+        $errors[] = 'You must agree to the WMSU privacy notice before creating an account.';
     }
 
     if (empty($errors)) {
@@ -62,8 +67,8 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             } else {
                 $hash = password_hash($password, PASSWORD_DEFAULT);
                 $insertStmt = $pdo->prepare(
-                    "INSERT INTO users (username, full_name, email, password_hash, role, is_active, student_id)
-                     VALUES (:username, :full_name, :email, :password_hash, 'student', 1, NULL)"
+                    "INSERT INTO users (username, full_name, email, password_hash, role, is_active, student_id, privacy_consent_at)
+                     VALUES (:username, :full_name, :email, :password_hash, 'student', 1, NULL, NOW())"
                 );
                 $insertStmt->execute([
                     'username'      => $formData['username'],
@@ -182,10 +187,9 @@ render_header('Student Sign Up', 'signup');
             >
         </div>
 
-        <?php /* Privacy consent: checked in the browser by ui.js (data-consent-required). No name attribute, so it is not sent or saved yet. */ ?>
         <div class="form-group consent-box">
             <label class="checkbox-row consent-row" for="privacy_consent">
-                <input type="checkbox" id="privacy_consent" data-consent-required aria-describedby="privacy_consent_error">
+                <input type="checkbox" id="privacy_consent" name="privacy_consent" value="1" <?= !empty($formData['privacy_consent']) ? 'checked' : '' ?> data-consent-required aria-describedby="privacy_consent_error">
                 <span>I agree that WMSU may collect and use my personal information for my registration and enrollment, as explained in the <a href="help.php#privacy" target="_blank" rel="noopener">privacy notice</a> (Data Privacy Act of 2012).</span>
             </label>
             <p class="consent-error" id="privacy_consent_error" data-consent-error hidden>Please tick the box above to agree before you continue.</p>

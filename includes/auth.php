@@ -1,6 +1,50 @@
 <?php
 if (session_status() === PHP_SESSION_NONE) {
+    ini_set('session.gc_maxlifetime', '7200');
+    session_set_cookie_params([
+        'lifetime' => 0,
+        'path'     => '/',
+        'httponly' => true,
+        'samesite' => 'Lax',
+    ]);
     session_start();
+}
+
+/**
+ * Return UTF-8 character count without requiring mbstring.
+ */
+function utf8_len(string $value): int
+{
+    if (function_exists('iconv_strlen')) {
+        $len = @iconv_strlen($value, 'UTF-8');
+        if ($len !== false) {
+            return $len;
+        }
+    }
+    return strlen($value);
+}
+
+/**
+ * Return UTF-8 safe substring without requiring mbstring.
+ */
+function utf8_sub(string $value, int $start, int $length): string
+{
+    if (function_exists('iconv_substr')) {
+        $sub = @iconv_substr($value, $start, $length, 'UTF-8');
+        if ($sub !== false) {
+            return $sub;
+        }
+    }
+    return substr($value, $start, $length);
+}
+
+/**
+ * Return client IP address for rate limiting.
+ */
+function client_ip(): string
+{
+    $ip = trim((string)($_SERVER['REMOTE_ADDR'] ?? '0.0.0.0'));
+    return substr($ip, 0, 45);
 }
 
 /**
@@ -143,7 +187,7 @@ function log_activity(PDO $pdo, string $action, string $targetType, ?int $target
             'action'      => $action,
             'target_type' => $targetType,
             'target_id'   => $targetId,
-            'details'     => substr($details, 0, 255),
+            'details'     => utf8_sub($details, 0, 255),
         ]);
     } catch (PDOException $e) {
         // Keep primary CRUD functional even if logging fails.
@@ -204,6 +248,125 @@ function app_status_badge_class(string $status): string
         'Rejected'            => 'badge-inactive',
         default               => 'badge-action',
     };
+}
+
+/**
+ * Fetch the active school term (with safe defaults if columns/table are missing).
+ *
+ * @return array{id: int|null, label: string, semester: string, registration_open: int, opens_on: string|null, closes_on: string|null}
+ */
+function active_school_term(PDO $pdo): array
+{
+    $default = [
+        'id'                => null,
+        'label'             => '2026-2027',
+        'semester'          => '1st Semester',
+        'registration_open' => 1,
+        'opens_on'          => null,
+        'closes_on'         => null,
+    ];
+    try {
+        $row = $pdo->query('SELECT * FROM school_years WHERE is_active = 1 ORDER BY id DESC LIMIT 1')->fetch();
+        if (!$row) {
+            return $default;
+        }
+        return [
+            'id'                => (int)$row['id'],
+            'label'             => (string)$row['label'],
+            'semester'          => (string)$row['semester'],
+            'registration_open' => (int)($row['registration_open'] ?? 1),
+            'opens_on'          => $row['opens_on'] ?? null,
+            'closes_on'         => $row['closes_on'] ?? null,
+        ];
+    } catch (PDOException $e) {
+        return $default;
+    }
+}
+
+/**
+ * Evaluate whether student online registration is currently open for a term.
+ *
+ * @return array{open: bool, state: string, message: string}
+ */
+function is_registration_open(array $term): array
+{
+    $today = date('Y-m-d');
+    $label = $term['label'] ?? '2026-2027';
+    $sem = $term['semester'] ?? '1st Semester';
+
+    if ((int)($term['registration_open'] ?? 1) === 0) {
+        $msg = "Online registration for {$label} ({$sem}) is currently closed.";
+        if (!empty($term['opens_on']) && $term['opens_on'] > $today) {
+            $msg .= ' It opens on ' . date('F j, Y', strtotime($term['opens_on'])) . '.';
+        }
+        return ['open' => false, 'state' => 'closed', 'message' => $msg];
+    }
+
+    if (!empty($term['opens_on']) && $today < $term['opens_on']) {
+        $openDate = date('F j, Y', strtotime($term['opens_on']));
+        return [
+            'open'    => false,
+            'state'   => 'closed',
+            'message' => "Online registration for {$label} ({$sem}) opens on {$openDate}.",
+        ];
+    }
+
+    if (!empty($term['closes_on']) && $today > $term['closes_on']) {
+        $closeDate = date('F j, Y', strtotime($term['closes_on']));
+        return [
+            'open'    => false,
+            'state'   => 'closed',
+            'message' => "Online registration for {$label} ({$sem}) closed on {$closeDate}.",
+        ];
+    }
+
+    if (!empty($term['closes_on'])) {
+        $daysLeft = (int)((strtotime($term['closes_on']) - strtotime($today)) / 86400);
+        $closeDate = date('F j, Y', strtotime($term['closes_on']));
+        $state = $daysLeft <= 5 ? 'closing' : 'open';
+        $msg = "Registration for {$label} ({$sem}) is open until {$closeDate}"
+            . ($daysLeft === 0 ? ' (last day today).' : " ({$daysLeft} day" . ($daysLeft === 1 ? '' : 's') . ' left).');
+        return ['open' => true, 'state' => $state, 'message' => $msg];
+    }
+
+    return [
+        'open'    => true,
+        'state'   => 'open',
+        'message' => "Online registration for {$label} ({$sem}) is currently open.",
+    ];
+}
+
+/**
+ * Send an in-system notification to all active registrar and admin staff.
+ */
+function notify_staff(PDO $pdo, ?int $applicationId, string $title, string $message): void
+{
+    try {
+        $staffIds = $pdo->query(
+            "SELECT id FROM users WHERE role IN ('admin', 'registrar') AND is_active = 1"
+        )->fetchAll(PDO::FETCH_COLUMN);
+
+        if (empty($staffIds)) {
+            return;
+        }
+
+        $stmt = $pdo->prepare(
+            'INSERT INTO notifications (user_id, application_id, title, message)
+             VALUES (:user_id, :application_id, :title, :message)'
+        );
+        $safeTitle = utf8_sub($title, 0, 120);
+        $safeMsg = utf8_sub($message, 0, 255);
+        foreach ($staffIds as $staffId) {
+            $stmt->execute([
+                'user_id'        => (int)$staffId,
+                'application_id' => $applicationId,
+                'title'          => $safeTitle,
+                'message'        => $safeMsg,
+            ]);
+        }
+    } catch (PDOException $e) {
+        // Never break primary workflows if notifications fail.
+    }
 }
 
 /**

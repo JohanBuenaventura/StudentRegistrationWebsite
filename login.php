@@ -9,20 +9,106 @@ if (is_logged_in()) {
 
 $maxAttempts = 5;
 $lockoutSeconds = 60;
-$attempts = $_SESSION['login_attempts'] ?? ['count' => 0, 'locked_until' => 0];
-$now = time();
-
 $error = '';
 $usernameInput = '';
+
+/**
+ * Check DB-backed login rate limit, falling back to session if table is missing.
+ */
+function check_login_lockout(PDO $pdo, string $identifier, string $ip): int
+{
+    try {
+        $stmt = $pdo->prepare(
+            'SELECT locked_until FROM login_attempts WHERE identifier = :id AND ip_address = :ip LIMIT 1'
+        );
+        $stmt->execute(['id' => $identifier, 'ip' => $ip]);
+        $row = $stmt->fetch();
+        if ($row && !empty($row['locked_until'])) {
+            $remaining = strtotime($row['locked_until']) - time();
+            if ($remaining > 0) {
+                return $remaining;
+            }
+        }
+    } catch (PDOException $e) {
+        $attempts = $_SESSION['login_attempts'] ?? ['count' => 0, 'locked_until' => 0];
+        $remaining = (int)$attempts['locked_until'] - time();
+        if ($remaining > 0) {
+            return $remaining;
+        }
+    }
+    return 0;
+}
+
+/**
+ * Record a failed login attempt in DB (with session fallback) and return lockout seconds if triggered.
+ */
+function record_failed_login(PDO $pdo, string $identifier, string $ip, int $maxAttempts, int $lockoutSeconds): int
+{
+    try {
+        $stmt = $pdo->prepare(
+            'SELECT failed_count FROM login_attempts WHERE identifier = :id AND ip_address = :ip LIMIT 1'
+        );
+        $stmt->execute(['id' => $identifier, 'ip' => $ip]);
+        $row = $stmt->fetch();
+        $count = ($row ? (int)$row['failed_count'] : 0) + 1;
+
+        if ($count >= $maxAttempts) {
+            $lockedUntil = date('Y-m-d H:i:s', time() + $lockoutSeconds);
+            $upsert = $pdo->prepare(
+                'INSERT INTO login_attempts (identifier, ip_address, failed_count, locked_until)
+                 VALUES (:id, :ip, 0, :locked)
+                 ON DUPLICATE KEY UPDATE failed_count = 0, locked_until = VALUES(locked_until)'
+            );
+            $upsert->execute(['id' => $identifier, 'ip' => $ip, 'locked' => $lockedUntil]);
+            return $lockoutSeconds;
+        }
+
+        $upsert = $pdo->prepare(
+            'INSERT INTO login_attempts (identifier, ip_address, failed_count, locked_until)
+             VALUES (:id, :ip, :cnt, NULL)
+             ON DUPLICATE KEY UPDATE failed_count = VALUES(failed_count), locked_until = NULL'
+        );
+        $upsert->execute(['id' => $identifier, 'ip' => $ip, 'cnt' => $count]);
+        return 0;
+    } catch (PDOException $e) {
+        $attempts = $_SESSION['login_attempts'] ?? ['count' => 0, 'locked_until' => 0];
+        $attempts['count'] = (int)$attempts['count'] + 1;
+        $locked = 0;
+        if ($attempts['count'] >= $maxAttempts) {
+            $attempts['locked_until'] = time() + $lockoutSeconds;
+            $attempts['count'] = 0;
+            $locked = $lockoutSeconds;
+        }
+        $_SESSION['login_attempts'] = $attempts;
+        return $locked;
+    }
+}
+
+/**
+ * Clear failed attempts after successful authentication.
+ */
+function clear_login_attempts(PDO $pdo, string $identifier, string $ip): void
+{
+    unset($_SESSION['login_attempts']);
+    try {
+        $del = $pdo->prepare('DELETE FROM login_attempts WHERE identifier = :id AND ip_address = :ip');
+        $del->execute(['id' => $identifier, 'ip' => $ip]);
+    } catch (PDOException $e) {
+        // Ignore if table not yet migrated
+    }
+}
 
 if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     $usernameInput = trim($_POST['username'] ?? '');
     $passwordInput = $_POST['password'] ?? '';
     $token = $_POST['csrf_token'] ?? null;
+    $identifierKey = strtolower($usernameInput !== '' ? $usernameInput : '_empty_');
+    $ip = client_ip();
 
-    if ($attempts['locked_until'] > $now) {
-        $remaining = $attempts['locked_until'] - $now;
-        $error = "Too many failed login attempts. Please wait {$remaining} second(s) before trying again.";
+    $remainingLock = check_login_lockout($pdo, $identifierKey, $ip);
+
+    if ($remainingLock > 0) {
+        $error = "Too many failed login attempts. Please wait {$remainingLock} second(s) before trying again.";
     } elseif (!verify_csrf($token)) {
         $error = 'Invalid session token. Please try again.';
     } elseif ($usernameInput === '' || $passwordInput === '') {
@@ -41,7 +127,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             if ($user && !(int)($user['is_active'] ?? 1)) {
                 $error = 'This account is currently inactive. Please contact the Registrar.';
             } elseif ($user && password_verify($passwordInput, $user['password_hash'])) {
-                unset($_SESSION['login_attempts']);
+                clear_login_attempts($pdo, $identifierKey, $ip);
                 session_regenerate_id(true);
                 $_SESSION['user'] = [
                     'id'         => (int)$user['id'],
@@ -56,25 +142,22 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                 set_flash('success', 'Welcome back, ' . $user['full_name'] . '.');
                 header('Location: ' . role_home_url($user['role']));
                 exit;
-            }
-
-            $attempts['count'] = (int)$attempts['count'] + 1;
-            if ($attempts['count'] >= $maxAttempts) {
-                $attempts['locked_until'] = $now + $lockoutSeconds;
-                $attempts['count'] = 0;
-                $error = "Too many failed login attempts. Please wait {$lockoutSeconds} seconds before trying again.";
             } else {
-                $error = 'Invalid username or password.';
-            }
-            $_SESSION['login_attempts'] = $attempts;
+                $triggered = record_failed_login($pdo, $identifierKey, $ip, $maxAttempts, $lockoutSeconds);
+                if ($triggered > 0) {
+                    $error = "Too many failed login attempts. Please wait {$triggered} seconds before trying again.";
+                } else {
+                    $error = 'Invalid username or password.';
+                }
 
-            log_activity(
-                $pdo,
-                'LOGIN_FAILED',
-                'auth',
-                $user ? (int)$user['id'] : null,
-                "Failed sign-in attempt for username '{$usernameInput}'"
-            );
+                log_activity(
+                    $pdo,
+                    'LOGIN_FAILED',
+                    'auth',
+                    $user ? (int)$user['id'] : null,
+                    "Failed sign-in attempt for username '{$usernameInput}'"
+                );
+            }
         } catch (PDOException $e) {
             $error = 'Unable to verify credentials right now.';
         }
@@ -129,6 +212,9 @@ render_header('Sign In', 'login');
         <button type="submit" class="btn btn-primary btn-block">Sign In</button>
     </form>
 
+    <p class="helper-note">
+        <a href="forgot_password.php">Forgot password?</a>
+    </p>
     <p class="helper-note">
         New student applicant? <a href="register_account.php">Create a student account</a>
     </p>

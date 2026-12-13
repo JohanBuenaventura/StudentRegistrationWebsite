@@ -2,6 +2,12 @@
 require_once __DIR__ . '/db_config.php';
 require_once __DIR__ . '/includes/auth.php';
 
+if ($_SERVER['REQUEST_METHOD'] !== 'POST' || !verify_csrf($_POST['csrf_token'] ?? null)) {
+    set_flash('error', 'Please use the Sign Out button to sign out.');
+    header('Location: ' . (is_logged_in() ? role_home_url() : 'login.php'));
+    exit;
+}
+
 if (is_logged_in()) {
     $user = current_user();
     log_activity($pdo, 'LOGOUT', 'auth', (int)$user['id'], 'Signed out of Registrar Portal');

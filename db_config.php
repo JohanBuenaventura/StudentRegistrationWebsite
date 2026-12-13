@@ -2,7 +2,7 @@
 // CHANGE THIS IP TO YOUR KALI VM / PHONE HOTSPOT IP DURING THE DEMO
 // Optionally override via the DB_HOST environment variable
 $envHost = getenv('DB_HOST');
-$host = ($envHost !== false && trim($envHost) !== '') ? trim($envHost) : '192.168.1.10';
+$host = ($envHost !== false && trim($envHost) !== '') ? trim($envHost) : '192.168.1.15';
 $dbname = 'student_registration';
 $username = 'dbadmin';
 $password = 'password123';

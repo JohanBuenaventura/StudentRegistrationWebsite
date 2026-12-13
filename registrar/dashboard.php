@@ -185,4 +185,14 @@ render_header('Registrar Dashboard', 'registrar_dashboard');
     <?php endif; ?>
 </section>
 
+<section class="card" style="margin-top:1.5rem;">
+    <div class="card-header">
+        <div>
+            <h2>My Account</h2>
+            <p class="subtitle">Update your staff password regularly to keep the portal secure.</p>
+        </div>
+        <a href="../change_password.php" class="btn btn-secondary btn-sm">Change Password</a>
+    </div>
+</section>
+
 <?php render_footer(); ?>

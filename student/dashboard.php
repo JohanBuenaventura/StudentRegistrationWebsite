@@ -10,6 +10,9 @@ $userId = (int)$user['id'];
 $officialStudent = null;
 $applications = [];
 $unreadCount = 0;
+$activeTerm = active_school_term($pdo);
+$periodStatus = is_registration_open($activeTerm);
+$announcements = [];
 
 try {
     if (!empty($user['student_id'])) {
@@ -40,12 +43,42 @@ try {
     );
     $notifStmt->execute(['user_id' => $userId]);
     $unreadCount = (int)$notifStmt->fetchColumn();
+
+    $announcements = $pdo->query(
+        'SELECT title, body, created_at FROM announcements ORDER BY created_at DESC, id DESC LIMIT 3'
+    )->fetchAll();
 } catch (PDOException $e) {
     set_flash('error', 'Unable to load your portal data. Ensure database migration 001 has been applied.');
 }
 
 render_header('Student Dashboard', 'student_dashboard');
 ?>
+
+<div class="alert <?= $periodStatus['open'] ? 'alert-success' : 'alert-error' ?>" role="status">
+    <?= e($periodStatus['message']) ?>
+</div>
+
+<?php if (!empty($announcements)): ?>
+    <section class="card" style="margin-bottom:1.5rem;">
+        <div class="card-header">
+            <div>
+                <h2>Announcements</h2>
+                <p class="subtitle">Latest updates from the WMSU Office of the University Registrar.</p>
+            </div>
+        </div>
+        <div class="req-list">
+            <?php foreach ($announcements as $ann): ?>
+                <div class="req-item">
+                    <div>
+                        <strong><?= e($ann['title']) ?></strong>
+                        <p class="subtitle"><?= nl2br(e($ann['body'])) ?></p>
+                        <small class="text-muted-link"><?= e(date('M j, Y', strtotime($ann['created_at']))) ?></small>
+                    </div>
+                </div>
+            <?php endforeach; ?>
+        </div>
+    </section>
+<?php endif; ?>
 
 <section class="stats-grid" aria-label="Student portal summary">
     <article class="stat-card">

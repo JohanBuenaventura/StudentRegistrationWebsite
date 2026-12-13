@@ -51,6 +51,7 @@ CREATE TABLE IF NOT EXISTS users (
     role ENUM('admin', 'registrar', 'student') NOT NULL DEFAULT 'student',
     is_active TINYINT(1) NOT NULL DEFAULT 1,
     student_id INT NULL,
+    privacy_consent_at TIMESTAMP NULL,
     created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
     INDEX idx_users_role (role),
     INDEX idx_users_student_id (student_id),
@@ -82,6 +83,8 @@ CREATE TABLE IF NOT EXISTS school_years (
     semester ENUM('1st Semester', '2nd Semester', 'Summer') NOT NULL DEFAULT '1st Semester',
     is_active TINYINT(1) NOT NULL DEFAULT 0,
     registration_open TINYINT(1) NOT NULL DEFAULT 1,
+    opens_on DATE NULL,
+    closes_on DATE NULL,
     created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
@@ -115,18 +118,24 @@ CREATE TABLE IF NOT EXISTS applications (
     campus ENUM('Main - Baliwasan', 'San Ramon', 'Curuan') NOT NULL DEFAULT 'Main - Baliwasan',
     course_id INT NULL,
     year_level TINYINT UNSIGNED NOT NULL DEFAULT 1,
+    privacy_consent_at TIMESTAMP NULL,
     status ENUM('Draft', 'Submitted', 'Under Review', 'Requires Correction', 'Approved', 'Rejected') NOT NULL DEFAULT 'Draft',
     registrar_remarks TEXT NULL,
     internal_notes TEXT NULL,
     submitted_at TIMESTAMP NULL,
     reviewed_by INT NULL,
     reviewed_at TIMESTAMP NULL,
+    claimed_by INT NULL,
+    claimed_at TIMESTAMP NULL,
     approved_student_id INT NULL,
+    approved_at TIMESTAMP NULL,
+    cor_token VARCHAR(32) NULL UNIQUE,
     created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
     updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
     INDEX idx_applications_user_id (user_id),
     INDEX idx_applications_status (status),
     INDEX idx_applications_term (school_year, semester, campus),
+    INDEX idx_applications_claimed_by (claimed_by),
     CONSTRAINT fk_applications_user
         FOREIGN KEY (user_id) REFERENCES users(id)
         ON DELETE CASCADE
@@ -137,6 +146,10 @@ CREATE TABLE IF NOT EXISTS applications (
         ON UPDATE CASCADE,
     CONSTRAINT fk_applications_reviewer
         FOREIGN KEY (reviewed_by) REFERENCES users(id)
+        ON DELETE SET NULL
+        ON UPDATE CASCADE,
+    CONSTRAINT fk_applications_claimer
+        FOREIGN KEY (claimed_by) REFERENCES users(id)
         ON DELETE SET NULL
         ON UPDATE CASCADE,
     CONSTRAINT fk_applications_student
@@ -251,6 +264,52 @@ CREATE TABLE IF NOT EXISTS notifications (
         FOREIGN KEY (application_id) REFERENCES applications(id)
         ON DELETE CASCADE
         ON UPDATE CASCADE
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+-- 13. DB-backed login rate limiting
+CREATE TABLE IF NOT EXISTS login_attempts (
+    id INT AUTO_INCREMENT PRIMARY KEY,
+    identifier VARCHAR(120) NOT NULL,
+    ip_address VARCHAR(45) NOT NULL,
+    failed_count INT UNSIGNED NOT NULL DEFAULT 0,
+    locked_until DATETIME NULL,
+    updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+    UNIQUE KEY uq_login_attempts_id_ip (identifier, ip_address)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+-- 14. Password reset requests & tokens
+CREATE TABLE IF NOT EXISTS password_resets (
+    id INT AUTO_INCREMENT PRIMARY KEY,
+    user_id INT NOT NULL,
+    token_hash CHAR(64) NULL UNIQUE,
+    expires_at DATETIME NULL,
+    requested_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+    used_at DATETIME NULL,
+    INDEX idx_resets_user_pending (user_id, used_at),
+    CONSTRAINT fk_resets_user
+        FOREIGN KEY (user_id) REFERENCES users(id)
+        ON DELETE CASCADE
+        ON UPDATE CASCADE
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+-- 15. Student announcements
+CREATE TABLE IF NOT EXISTS announcements (
+    id INT AUTO_INCREMENT PRIMARY KEY,
+    title VARCHAR(100) NOT NULL,
+    body TEXT NOT NULL,
+    posted_by INT NULL,
+    created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+    INDEX idx_announcements_created (created_at),
+    CONSTRAINT fk_announcements_user
+        FOREIGN KEY (posted_by) REFERENCES users(id)
+        ON DELETE SET NULL
+        ON UPDATE CASCADE
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+-- 16. Sequential student number counter
+CREATE TABLE IF NOT EXISTS student_number_seq (
+    year SMALLINT UNSIGNED PRIMARY KEY,
+    last_no INT UNSIGNED NOT NULL DEFAULT 0
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 -- ----------------------------------------------------------------------------

@@ -26,14 +26,22 @@ The system is split across two isolated environments communicating over a TCP/IP
 ├── db_config.php          # Centralized PDO database connection handler (WSL -> Kali VM)
 ├── schema.sql             # Fresh-install database schema + WMSU seed data
 ├── migrations/
-│   └── 001_online_enrollment.sql # Additive migration for existing databases
+│   ├── 001_online_enrollment.sql # Additive migration (v1: portal, applications, documents)
+│   └── 002_backend_improvements.sql # Additive migration (v2: period dates, consent, claims, resets, seq, announcements)
 ├── includes/
-│   ├── auth.php           # Session, RBAC guards, CSRF, flash messages, query/status helpers, audit logging
+│   ├── auth.php           # Session (2h), RBAC guards, CSRF, flash, term/query helpers, UTF-8 & staff notifications
 │   ├── documents_helper.php # Secure file upload validation (finfo MIME, 5MB limit, private storage)
-│   └── layout.php         # Role-aware WMSU top navigation bar, unread badge, flash banner, and footer
-├── login.php              # Multi-role sign-in page (with rate limiting & audit logging)
-├── logout.php             # Session termination handler
-├── register_account.php   # Public student portal account registration
+│   └── layout.php         # Role-aware WMSU top navigation bar, unread badge, POST Sign Out, flash & footer
+├── login.php              # Multi-role sign-in page (DB-backed rate limiting & audit logging)
+├── logout.php             # CSRF-protected POST session termination handler
+├── forgot_password.php    # Password reset request page
+├── reset_password.php     # One-time token password reset page
+├── change_password.php    # Authenticated self-service password change
+├── session_ping.php       # Lightweight keep-alive endpoint (204 / 401)
+├── verify.php             # Public Certificate of Registration verification endpoint
+├── register_account.php   # Public student portal account registration (with privacy consent)
+├── help.php               # Student & staff help guide + privacy notice
+├── ui.js                  # Progressive UI confirmations, drag-and-drop, keep-alive, and charts
 ├── download_document.php  # Authorized document preview/download endpoint
 ├── notifications.php      # In-system notification center
 ├── reports.php            # Enrollment & application summary reports (CSV + print)

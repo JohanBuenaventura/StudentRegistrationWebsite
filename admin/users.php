@@ -50,6 +50,57 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         exit;
     }
 
+    if ($action === 'generate_reset') {
+        $targetId = filter_input(INPUT_POST, 'id', FILTER_VALIDATE_INT);
+        if (!$targetId || $targetId <= 0) {
+            set_flash('error', 'Invalid user ID.');
+        } else {
+            try {
+                $uStmt = $pdo->prepare('SELECT id, username, is_active FROM users WHERE id = :id LIMIT 1');
+                $uStmt->execute(['id' => $targetId]);
+                $targetUser = $uStmt->fetch();
+                if (!$targetUser || !(int)$targetUser['is_active']) {
+                    set_flash('error', 'User not found or inactive.');
+                } else {
+                    $rawToken = bin2hex(random_bytes(16));
+                    $tokenHash = hash('sha256', $rawToken);
+                    $expiresAt = date('Y-m-d H:i:s', time() + 3600);
+
+                    $pdo->prepare('UPDATE password_resets SET used_at = NOW() WHERE user_id = :uid AND used_at IS NULL')
+                        ->execute(['uid' => $targetId]);
+                    $pdo->prepare('INSERT INTO password_resets (user_id, token_hash, expires_at) VALUES (:uid, :hash, :exp)')
+                        ->execute(['uid' => $targetId, 'hash' => $tokenHash, 'exp' => $expiresAt]);
+
+                    $_SESSION['issued_reset_link'] = [
+                        'username' => $targetUser['username'],
+                        'url'      => 'reset_password.php?token=' . $rawToken,
+                    ];
+
+                    log_activity($pdo, 'ADMIN_RESET_PASSWORD', 'user', $targetId, "Issued password reset link for '{$targetUser['username']}'");
+                    set_flash('success', "One-time password reset link generated for {$targetUser['username']} (valid 1 hour).");
+                }
+            } catch (PDOException $e) {
+                set_flash('error', 'Unable to generate reset link. Ensure migration 002 has been applied.');
+            }
+        }
+        header('Location: users.php');
+        exit;
+    }
+
+    if ($action === 'dismiss_reset') {
+        $resetId = filter_input(INPUT_POST, 'reset_id', FILTER_VALIDATE_INT);
+        if ($resetId && $resetId > 0) {
+            try {
+                $pdo->prepare('UPDATE password_resets SET used_at = NOW() WHERE id = :id')->execute(['id' => $resetId]);
+                set_flash('success', 'Reset request marked as done.');
+            } catch (PDOException $e) {
+                set_flash('error', 'Unable to update reset request.');
+            }
+        }
+        header('Location: users.php');
+        exit;
+    }
+
     $formData['username']  = trim($_POST['username'] ?? '');
     $formData['full_name'] = trim($_POST['full_name'] ?? '');
     $formData['email']     = trim($_POST['email'] ?? '');
@@ -112,8 +163,33 @@ $users = $pdo->query(
      ORDER BY FIELD(role, "admin", "registrar", "student"), created_at DESC'
 )->fetchAll();
 
+$pendingResets = [];
+try {
+    $pendingResets = $pdo->query(
+        'SELECT pr.id, pr.user_id, pr.requested_at, pr.expires_at, pr.token_hash, u.username, u.full_name, u.email
+         FROM password_resets pr
+         INNER JOIN users u ON pr.user_id = u.id
+         WHERE pr.used_at IS NULL
+         ORDER BY pr.requested_at DESC
+         LIMIT 50'
+    )->fetchAll();
+} catch (PDOException $e) {
+    $pendingResets = [];
+}
+
+$issuedLink = $_SESSION['issued_reset_link'] ?? null;
+unset($_SESSION['issued_reset_link']);
+
 render_header('User Management', 'admin_users');
 ?>
+
+<?php if ($issuedLink): ?>
+    <div class="alert alert-success" role="status">
+        <strong>Reset Link for <code><?= e($issuedLink['username']) ?></code>:</strong>
+        <code><?= e($issuedLink['url']) ?></code>
+        (Share this one-time link directly with the user; it expires in 1 hour.)
+    </div>
+<?php endif; ?>
 
 <div class="split-layout">
     <section class="card">
@@ -201,7 +277,15 @@ render_header('User Management', 'admin_users');
                                     <?= (int)$u['is_active'] ? 'Active' : 'Inactive' ?>
                                 </span>
                             </td>
-                            <td>
+                            <td class="actions-cell">
+                                <?php if ((int)$u['is_active']): ?>
+                                    <form method="POST" action="users.php" class="inline-form">
+                                        <input type="hidden" name="csrf_token" value="<?= e(csrf_token()) ?>">
+                                        <input type="hidden" name="action" value="generate_reset">
+                                        <input type="hidden" name="id" value="<?= (int)$u['id'] ?>">
+                                        <button type="submit" class="btn btn-secondary btn-sm">Reset Password</button>
+                                    </form>
+                                <?php endif; ?>
                                 <?php if ((int)$u['id'] !== $currentAdminId): ?>
                                     <form method="POST" action="users.php" class="inline-form">
                                         <input type="hidden" name="csrf_token" value="<?= e(csrf_token()) ?>">
@@ -222,5 +306,65 @@ render_header('User Management', 'admin_users');
         </div>
     </section>
 </div>
+
+<section class="card" style="margin-top:1.5rem;">
+    <div class="card-header">
+        <div>
+            <h2>Pending Password Reset Requests</h2>
+            <p class="subtitle">Requests submitted via Forgot Password or active generated links.</p>
+        </div>
+    </div>
+
+    <?php if (empty($pendingResets)): ?>
+        <div class="empty-state"><p>No pending password reset requests.</p></div>
+    <?php else: ?>
+        <div class="table-responsive">
+            <table>
+                <thead>
+                    <tr>
+                        <th>User</th>
+                        <th>Requested At</th>
+                        <th>Status</th>
+                        <th>Actions</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    <?php foreach ($pendingResets as $pr): ?>
+                        <tr>
+                            <td>
+                                <strong><?= e($pr['full_name']) ?></strong> (<code><?= e($pr['username']) ?></code>)
+                                <?php if (!empty($pr['email'])): ?>
+                                    <br><small class="text-muted-link"><?= e($pr['email']) ?></small>
+                                <?php endif; ?>
+                            </td>
+                            <td><?= e(date('M j, Y g:i A', strtotime($pr['requested_at']))) ?></td>
+                            <td>
+                                <?php if (!empty($pr['token_hash'])): ?>
+                                    <span class="badge badge-active">Link Issued (Expires <?= e(date('g:i A', strtotime($pr['expires_at']))) ?>)</span>
+                                <?php else: ?>
+                                    <span class="badge badge-pending">Awaiting Admin Link</span>
+                                <?php endif; ?>
+                            </td>
+                            <td class="actions-cell">
+                                <form method="POST" action="users.php" class="inline-form">
+                                    <input type="hidden" name="csrf_token" value="<?= e(csrf_token()) ?>">
+                                    <input type="hidden" name="action" value="generate_reset">
+                                    <input type="hidden" name="id" value="<?= (int)$pr['user_id'] ?>">
+                                    <button type="submit" class="btn btn-primary btn-sm">Issue Link</button>
+                                </form>
+                                <form method="POST" action="users.php" class="inline-form">
+                                    <input type="hidden" name="csrf_token" value="<?= e(csrf_token()) ?>">
+                                    <input type="hidden" name="action" value="dismiss_reset">
+                                    <input type="hidden" name="reset_id" value="<?= (int)$pr['id'] ?>">
+                                    <button type="submit" class="btn btn-secondary btn-sm">Mark Done</button>
+                                </form>
+                            </td>
+                        </tr>
+                    <?php endforeach; ?>
+                </tbody>
+            </table>
+        </div>
+    <?php endif; ?>
+</section>
 
 <?php render_footer(); ?>

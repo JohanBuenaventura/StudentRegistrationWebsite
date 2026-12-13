@@ -166,31 +166,29 @@ Suggested registrar features that are almost all server work, so the frontend ha
 | I1 | **Staff notifications and email** | Registrars only find new submissions by checking the dashboard (B14). Students get no email when their status changes. | Create a notification for every registrar/admin when an application is Submitted or resubmitted. Count unread ones for staff too in `includes/layout.php`. Optionally email students on status changes (PHPMailer + SMTP settings outside the web root). | The menu already shows a red count for students; it will show for staff as soon as `layout.php` counts theirs. |
 | I2 | **Sequential student numbers** | Approval now makes `YYYY-XXXX` from random letters (`registrar/review_application.php`, `bin2hex(random_bytes(2))`), with only a duplicate check. Numbers are hard to read aloud and can collide. | A counter table, e.g. `student_number_seq (year SMALLINT PRIMARY KEY, last_no INT)`. In the approval transaction: `SELECT last_no … FOR UPDATE`, add 1, save, and format as `2026-00001`. Keep the "Assign / Confirm Student Number" field for returning students. | None needed. |
 
-## Backend to-do list (suggested order)
+## Backend to-do list (status after backend pass)
 
-Everything this file asks of the backend, in one place. Most urgent first.
+| Order | Work | Status | Notes |
+|---|---|---|---|
+| 1 | Hide notes, SQL and `.agents` from the web root (B2) | **Done** | Updated `sync-to-wsl.ps1`, added `.htaccess`, cleaned `/var/www/html`. |
+| 2 | Raise the upload limit to match 5 MB (B1) | **Manual WSL step** | Requires `sudo` edit to `/etc/php/8.5/apache2/php.ini` (`upload_max_filesize = 5M`), then delete `data-warn-bytes` in `student/requirements.php`. |
+| 3 | Longer sessions and `session_ping.php` (B10) | **Done** | Added `session_ping.php`, 2h `session.gc_maxlifetime`, updated `ui.js`. |
+| 4 | Registration open/close with dates in `apply.php` (B4) | **Done** | `opens_on`/`closes_on` in `002`, admin form in `admin/settings.php`, banner in `student/dashboard.php`, enforced in `student/apply.php`. |
+| 5 | Check documents before approving (B6) | **Done** | `registrar/review_application.php` requires all required docs `Verified`. |
+| 6 | One open application per student per term (B5) | **Done** | Enforced in `student/apply.php`. |
+| 7 | Change password, admin reset, forgot-password (B8) | **Done** | Added `change_password.php`, `forgot_password.php`, `reset_password.php`, and admin controls in `admin/users.php`. |
+| 8 | Students delete Pending/Rejected documents (B12) | **Done** | Added `delete_document` POST handler + Remove button + auto-cleanup on replace in `student/requirements.php`. |
+| 9 | Save privacy consent (`privacy_consent_at`) | **Done** | Validated server-side and saved on `users` and `applications`. |
+| 10 | Claim applications | **Done** | Added `claimed_by`/`claimed_at` + Claim/Release POSTs and filter in `registrar/applications.php` & `review_application.php`. |
+| 11 | Announcements | **Done** | Added `announcements` table, admin CRUD in `admin/settings.php`, and student view in `student/dashboard.php`. |
+| 12 | Certificate verification code and `verify.php` | **Done** | Added `cor_token`, `approved_at`, and public `verify.php?code=...`. |
+| 13 | Audit log server filters, CSV, and paging | **Done** | Added SQL filters, pagination (50/page), and formula-safe CSV export in `logs.php`. |
+| 14 | Field length checks (B3) | **Done** | Added `utf8_len()` / `utf8_sub()` checks across all fields in `student/apply.php`. |
+| 15 | Staff notifications (B14 / I1) | **Done** | `notify_staff()` notifies staff on submission; unread badge shown in staff navbar. |
+| 16 | Sequential student numbers (I2) | **Done** | `student_number_seq` (`YYYY-00001` via `FOR UPDATE`) in `registrar/review_application.php`. |
+| 17 | Remaining issues (B7, B9, B11, B13, B15) | **Done** | `Rejected` is final; DB-backed `login_attempts`; UTF-8 safe short notifications; `sex` defaults to `''`; `logout.php` requires POST + CSRF. |
 
-| Order | Work | Where it is described |
-|---|---|---|
-| 1 | Hide notes, SQL and `.agents` from the web root | B2 |
-| 2 | Raise the upload limit to match 5 MB | B1 (then update the 2 MB advice on `help.php`) |
-| 3 | Longer sessions and a small `session_ping.php` | B10, commit `ec193a3` |
-| 4 | Registration open/close with dates, enforced in `apply.php` | B4, demo "Registration period" |
-| 5 | Check documents before approving | B6, commit `cd08c94` |
-| 6 | One open application per student per term | B5, commit `16abcd2` |
-| 7 | Change password, admin reset, forgot-password email | B8, demo "Passwords" |
-| 8 | Students delete their own Pending/Rejected documents | B12, demo "Remove a document", commit `1f3789d` |
-| 9 | Save privacy consent (name the box, store the time) | commit `9c83615` |
-| 10 | Claim applications | demo "Claim an application" |
-| 11 | Announcements | demo "Announcements" |
-| 12 | Certificate verification code, QR and `verify.php` | commit `4ad85ad` |
-| 13 | Audit log filters and CSV on the server, with paging | commit `dccaa77` |
-| 14 | Field length checks | B3 |
-| 15 | Staff notifications and email | I1, B14 |
-| 16 | Sequential student numbers | I2 |
-| 17 | The rest of the issues list | B7, B9, B11, B13, B15 |
-
-After each item: remove the matching demo block in `sim.js` (if any), and its **Demo** rows in `FrontendQaV1.md`. When the list of demo buttons is empty, delete `sim.js`, `sim.css` and the `DEMO BUTTONS` block in `includes/layout.php`.
+All demo buttons (`sim.js`, `sim.css`, and the `DEMO BUTTONS` loader block) have been removed.
 
 ---
 

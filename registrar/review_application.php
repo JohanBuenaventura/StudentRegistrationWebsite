@@ -22,10 +22,12 @@ if (!$appId || $appId <= 0) {
 $stmt = $pdo->prepare(
     'SELECT a.*, c.code AS course_code, c.name AS course_name,
             u.username AS applicant_username, u.student_id AS user_student_id,
+            claimer.full_name AS claimer_name,
             s.student_no AS official_student_no
      FROM applications a
      LEFT JOIN courses c ON a.course_id = c.id
      LEFT JOIN users u ON a.user_id = u.id
+     LEFT JOIN users claimer ON a.claimed_by = claimer.id
      LEFT JOIN students s ON a.approved_student_id = s.id
      WHERE a.id = :id
      LIMIT 1'
@@ -39,6 +41,68 @@ if (!$application) {
     exit;
 }
 
+/**
+ * Find required active requirements for an application that do not yet have a Verified document.
+ *
+ * @return array<int, string>
+ */
+function find_unverified_required_documents(PDO $pdo, int $applicationId, string $classification): array
+{
+    $reqStmt = $pdo->prepare(
+        "SELECT id, name
+         FROM registration_requirements
+         WHERE is_active = 1 AND is_required = 1 AND (applies_to = 'All' OR applies_to = :cls)
+         ORDER BY name ASC"
+    );
+    $reqStmt->execute(['cls' => $classification]);
+    $requiredList = $reqStmt->fetchAll();
+
+    $verStmt = $pdo->prepare(
+        "SELECT DISTINCT requirement_id
+         FROM documents
+         WHERE application_id = :app_id AND verification_status = 'Verified' AND requirement_id IS NOT NULL"
+    );
+    $verStmt->execute(['app_id' => $applicationId]);
+    $verifiedIds = array_map('intval', $verStmt->fetchAll(PDO::FETCH_COLUMN));
+
+    $missing = [];
+    foreach ($requiredList as $req) {
+        if (!in_array((int)$req['id'], $verifiedIds, true)) {
+            $missing[] = (string)$req['name'];
+        }
+    }
+    return $missing;
+}
+
+/**
+ * Generate the next sequential YYYY-00001 student number atomically inside an active transaction.
+ */
+function generate_next_student_number(PDO $pdo): string
+{
+    $year = (int)date('Y');
+    $pdo->prepare('INSERT IGNORE INTO student_number_seq (year, last_no) VALUES (:yr, 0)')
+        ->execute(['yr' => $year]);
+
+    $seqStmt = $pdo->prepare('SELECT last_no FROM student_number_seq WHERE year = :yr FOR UPDATE');
+    $seqStmt->execute(['yr' => $year]);
+    $nextNo = ((int)$seqStmt->fetchColumn()) + 1;
+
+    $checkStmt = $pdo->prepare('SELECT id FROM students WHERE student_no = :sno LIMIT 1');
+    while (true) {
+        $candidate = sprintf('%04d-%05d', $year, $nextNo);
+        $checkStmt->execute(['sno' => $candidate]);
+        if (!$checkStmt->fetch()) {
+            break;
+        }
+        $nextNo++;
+    }
+
+    $pdo->prepare('UPDATE student_number_seq SET last_no = :no WHERE year = :yr')
+        ->execute(['no' => $nextNo, 'yr' => $year]);
+
+    return $candidate;
+}
+
 $errors = [];
 
 if ($_SERVER['REQUEST_METHOD'] === 'POST') {
@@ -46,7 +110,28 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         $errors[] = 'Invalid session token. Please refresh and try again.';
     }
 
-    if (empty($errors) && ($_POST['form_type'] ?? '') === 'document_review') {
+    $formType = $_POST['form_type'] ?? '';
+
+    if (empty($errors) && $formType === 'claim_action') {
+        $claimAct = $_POST['claim_act'] ?? '';
+        if (in_array($application['status'], ['Submitted', 'Under Review', 'Requires Correction'], true)) {
+            if ($claimAct === 'claim') {
+                $pdo->prepare('UPDATE applications SET claimed_by = :uid, claimed_at = NOW() WHERE id = :id')
+                    ->execute(['uid' => $reviewerId, 'id' => $appId]);
+                log_activity($pdo, 'CLAIM_APPLICATION', 'application', $appId, "Claimed {$application['reference_no']}");
+                set_flash('success', "Claimed {$application['reference_no']}.");
+            } elseif ($claimAct === 'release') {
+                $pdo->prepare('UPDATE applications SET claimed_by = NULL, claimed_at = NULL WHERE id = :id')
+                    ->execute(['id' => $appId]);
+                log_activity($pdo, 'RELEASE_APPLICATION', 'application', $appId, "Released {$application['reference_no']}");
+                set_flash('success', "Released {$application['reference_no']}.");
+            }
+        }
+        header('Location: review_application.php?id=' . $appId);
+        exit;
+    }
+
+    if (empty($errors) && $formType === 'document_review') {
         $docId = filter_input(INPUT_POST, 'document_id', FILTER_VALIDATE_INT);
         $docDecision = $_POST['doc_decision'] ?? '';
         $docRemarks = trim($_POST['rejection_remarks'] ?? '');
@@ -74,7 +159,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                     );
                     $updDoc->execute([
                         'status'      => $docDecision,
-                        'remarks'     => $docDecision === 'Rejected' ? substr($docRemarks, 0, 255) : null,
+                        'remarks'     => $docDecision === 'Rejected' ? utf8_sub($docRemarks, 0, 255) : null,
                         'verified_by' => $reviewerId,
                         'id'          => $docId,
                     ]);
@@ -88,7 +173,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                             'user_id'        => (int)$application['user_id'],
                             'application_id' => $appId,
                             'title'          => 'Document Requires Replacement',
-                            'message'        => substr("Document '{$docRow['original_filename']}' was rejected: {$docRemarks}", 0, 255),
+                            'message'        => utf8_sub("Document '{$docRow['original_filename']}' was rejected. Check Requirements for remarks.", 0, 255),
                         ]);
                     }
 
@@ -110,192 +195,210 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         }
     } elseif (empty($errors)) {
         $decision = $_POST['decision'] ?? '';
-    $registrarRemarks = trim($_POST['registrar_remarks'] ?? '');
-    $internalNotes = trim($_POST['internal_notes'] ?? '');
-    $assignedStudentNo = trim($_POST['assigned_student_no'] ?? '');
+        $registrarRemarks = trim($_POST['registrar_remarks'] ?? '');
+        $internalNotes = trim($_POST['internal_notes'] ?? '');
+        $assignedStudentNo = trim($_POST['assigned_student_no'] ?? '');
 
-    $allowedDecisions = ['under_review', 'request_correction', 'approve', 'reject'];
-    if (!in_array($decision, $allowedDecisions, true)) {
-        $errors[] = 'Invalid review action.';
-    }
+        $allowedDecisions = ['under_review', 'request_correction', 'approve', 'reject'];
+        if (!in_array($decision, $allowedDecisions, true)) {
+            $errors[] = 'Invalid review action.';
+        }
 
-    if ($application['status'] === 'Draft') {
-        $errors[] = 'Draft applications cannot be reviewed until submitted by the student.';
-    }
-    if ($application['status'] === 'Approved') {
-        $errors[] = 'This application has already been approved.';
-    }
-    if (in_array($decision, ['request_correction', 'reject'], true) && $registrarRemarks === '') {
-        $errors[] = 'Registrar remarks are required when requesting corrections or rejecting an application.';
-    }
+        if ($application['status'] === 'Draft') {
+            $errors[] = 'Draft applications cannot be reviewed until submitted by the student.';
+        }
+        if (in_array($application['status'], ['Approved', 'Rejected'], true)) {
+            $errors[] = "Finalized ({$application['status']}) applications cannot be changed.";
+        }
+        if (utf8_len($assignedStudentNo) > 30) {
+            $errors[] = 'Assigned student number must be at most 30 characters.';
+        }
+        if (in_array($decision, ['request_correction', 'reject'], true) && $registrarRemarks === '') {
+            $errors[] = 'Registrar remarks are required when requesting corrections or rejecting an application.';
+        }
 
-    if (empty($errors)) {
-        $oldStatus = $application['status'];
-        $newStatus = match ($decision) {
-            'under_review'       => 'Under Review',
-            'request_correction' => 'Requires Correction',
-            'approve'            => 'Approved',
-            'reject'             => 'Rejected',
-        };
+        if (empty($errors) && $decision === 'approve') {
+            $missingDocs = find_unverified_required_documents($pdo, $appId, (string)$application['classification']);
+            if (!empty($missingDocs)) {
+                $errors[] = 'Cannot approve until all required documents are Verified. Missing/unverified: ' . implode(', ', $missingDocs) . '.';
+            }
+        }
 
-        try {
-            $pdo->beginTransaction();
+        if (empty($errors)) {
+            $oldStatus = $application['status'];
+            $newStatus = match ($decision) {
+                'under_review'       => 'Under Review',
+                'request_correction' => 'Requires Correction',
+                'approve'            => 'Approved',
+                'reject'             => 'Rejected',
+            };
 
-            $approvedStudentId = $application['approved_student_id'] ? (int)$application['approved_student_id'] : null;
+            try {
+                $pdo->beginTransaction();
 
-            if ($decision === 'approve') {
-                if (!$application['course_id'] || !$application['course_name']) {
-                    throw new RuntimeException('Cannot approve an application without a valid course.');
-                }
+                $approvedStudentId = $application['approved_student_id'] ? (int)$application['approved_student_id'] : null;
+                $corToken = $application['cor_token'] ?? null;
 
-                // Look for an existing official student record (Returning student or matching email/student_no)
-                $lookupNo = $assignedStudentNo !== '' ? $assignedStudentNo : ($application['student_no'] ?? '');
-                $existingStudent = null;
-
-                if ($lookupNo !== '') {
-                    $stCheck = $pdo->prepare('SELECT * FROM students WHERE student_no = :student_no LIMIT 1');
-                    $stCheck->execute(['student_no' => $lookupNo]);
-                    $existingStudent = $stCheck->fetch() ?: null;
-                }
-
-                if (!$existingStudent) {
-                    $emCheck = $pdo->prepare('SELECT * FROM students WHERE email = :email LIMIT 1');
-                    $emCheck->execute(['email' => $application['email']]);
-                    $existingStudent = $emCheck->fetch() ?: null;
-                }
-
-                if ($application['classification'] === 'Returning' && $lookupNo !== '' && !$existingStudent) {
-                    throw new RuntimeException("Returning student number '{$lookupNo}' was not found in official student records.");
-                }
-
-                if ($existingStudent) {
-                    $approvedStudentId = (int)$existingStudent['id'];
-                    $updStudent = $pdo->prepare(
-                        "UPDATE students
-                         SET full_name = :full_name,
-                             course = :course,
-                             course_id = :course_id,
-                             year_level = :year_level,
-                             status = 'Active',
-                             campus = :campus,
-                             school_year = :school_year,
-                             semester = :semester
-                         WHERE id = :id"
-                    );
-                    $updStudent->execute([
-                        'full_name'   => $application['full_name'],
-                        'course'      => $application['course_name'],
-                        'course_id'   => (int)$application['course_id'],
-                        'year_level'  => (int)$application['year_level'],
-                        'campus'      => $application['campus'],
-                        'school_year' => $application['school_year'],
-                        'semester'    => $application['semester'],
-                        'id'          => $approvedStudentId,
-                    ]);
-                } else {
-                    $finalStudentNo = $lookupNo !== ''
-                        ? $lookupNo
-                        : (date('Y') . '-' . strtoupper(bin2hex(random_bytes(2))));
-
-                    $dupNo = $pdo->prepare('SELECT id FROM students WHERE student_no = :student_no LIMIT 1');
-                    $dupNo->execute(['student_no' => $finalStudentNo]);
-                    if ($dupNo->fetch()) {
-                        throw new RuntimeException("Student number '{$finalStudentNo}' already exists.");
+                if ($decision === 'approve') {
+                    if (!$application['course_id'] || !$application['course_name']) {
+                        throw new RuntimeException('Cannot approve an application without a valid course.');
                     }
 
-                    $insStudent = $pdo->prepare(
-                        "INSERT INTO students
-                            (student_no, full_name, email, course, course_id, year_level, status, campus, school_year, semester)
-                         VALUES
-                            (:student_no, :full_name, :email, :course, :course_id, :year_level, 'Active', :campus, :school_year, :semester)"
-                    );
-                    $insStudent->execute([
-                        'student_no'  => $finalStudentNo,
-                        'full_name'   => $application['full_name'],
-                        'email'       => $application['email'],
-                        'course'      => $application['course_name'],
-                        'course_id'   => (int)$application['course_id'],
-                        'year_level'  => (int)$application['year_level'],
-                        'campus'      => $application['campus'],
-                        'school_year' => $application['school_year'],
-                        'semester'    => $application['semester'],
+                    $lookupNo = $assignedStudentNo !== '' ? $assignedStudentNo : ($application['student_no'] ?? '');
+                    $existingStudent = null;
+
+                    if ($lookupNo !== '') {
+                        $stCheck = $pdo->prepare('SELECT * FROM students WHERE student_no = :student_no LIMIT 1');
+                        $stCheck->execute(['student_no' => $lookupNo]);
+                        $existingStudent = $stCheck->fetch() ?: null;
+                    }
+
+                    if (!$existingStudent) {
+                        $emCheck = $pdo->prepare('SELECT * FROM students WHERE email = :email LIMIT 1');
+                        $emCheck->execute(['email' => $application['email']]);
+                        $existingStudent = $emCheck->fetch() ?: null;
+                    }
+
+                    if ($application['classification'] === 'Returning' && $lookupNo !== '' && !$existingStudent) {
+                        throw new RuntimeException("Returning student number '{$lookupNo}' was not found in official student records.");
+                    }
+
+                    if ($existingStudent) {
+                        $approvedStudentId = (int)$existingStudent['id'];
+                        $updStudent = $pdo->prepare(
+                            "UPDATE students
+                             SET full_name = :full_name,
+                                 course = :course,
+                                 course_id = :course_id,
+                                 year_level = :year_level,
+                                 status = 'Active',
+                                 campus = :campus,
+                                 school_year = :school_year,
+                                 semester = :semester
+                             WHERE id = :id"
+                        );
+                        $updStudent->execute([
+                            'full_name'   => $application['full_name'],
+                            'course'      => $application['course_name'],
+                            'course_id'   => (int)$application['course_id'],
+                            'year_level'  => (int)$application['year_level'],
+                            'campus'      => $application['campus'],
+                            'school_year' => $application['school_year'],
+                            'semester'    => $application['semester'],
+                            'id'          => $approvedStudentId,
+                        ]);
+                    } else {
+                        $finalStudentNo = $lookupNo !== '' ? $lookupNo : generate_next_student_number($pdo);
+
+                        $dupNo = $pdo->prepare('SELECT id FROM students WHERE student_no = :student_no LIMIT 1');
+                        $dupNo->execute(['student_no' => $finalStudentNo]);
+                        if ($dupNo->fetch()) {
+                            throw new RuntimeException("Student number '{$finalStudentNo}' already exists.");
+                        }
+
+                        $insStudent = $pdo->prepare(
+                            "INSERT INTO students
+                                (student_no, full_name, email, course, course_id, year_level, status, campus, school_year, semester)
+                             VALUES
+                                (:student_no, :full_name, :email, :course, :course_id, :year_level, 'Active', :campus, :school_year, :semester)"
+                        );
+                        $insStudent->execute([
+                            'student_no'  => $finalStudentNo,
+                            'full_name'   => $application['full_name'],
+                            'email'       => $application['email'],
+                            'course'      => $application['course_name'],
+                            'course_id'   => (int)$application['course_id'],
+                            'year_level'  => (int)$application['year_level'],
+                            'campus'      => $application['campus'],
+                            'school_year' => $application['school_year'],
+                            'semester'    => $application['semester'],
+                        ]);
+                        $approvedStudentId = (int)$pdo->lastInsertId();
+                    }
+
+                    $linkUser = $pdo->prepare('UPDATE users SET student_id = :student_id WHERE id = :user_id');
+                    $linkUser->execute([
+                        'student_id' => $approvedStudentId,
+                        'user_id'    => (int)$application['user_id'],
                     ]);
-                    $approvedStudentId = (int)$pdo->lastInsertId();
+
+                    $corToken = $corToken ?: bin2hex(random_bytes(8));
                 }
 
-                // Link user account to official student record
-                $linkUser = $pdo->prepare('UPDATE users SET student_id = :student_id WHERE id = :user_id');
-                $linkUser->execute([
-                    'student_id' => $approvedStudentId,
-                    'user_id'    => (int)$application['user_id'],
+                $clearClaim = in_array($newStatus, ['Approved', 'Rejected'], true);
+                $updApp = $pdo->prepare(
+                    'UPDATE applications
+                     SET status = :status,
+                         registrar_remarks = :registrar_remarks,
+                         internal_notes = :internal_notes,
+                         reviewed_by = :reviewed_by,
+                         reviewed_at = NOW(),
+                         approved_student_id = :approved_student_id,
+                         approved_at = IF(:is_approved = 1, NOW(), approved_at),
+                         cor_token = :cor_token,
+                         claimed_by = IF(:clear_claim = 1, NULL, claimed_by),
+                         claimed_at = IF(:clear_claim2 = 1, NULL, claimed_at)
+                     WHERE id = :id'
+                );
+                $updApp->execute([
+                    'status'              => $newStatus,
+                    'registrar_remarks'   => $registrarRemarks !== '' ? $registrarRemarks : null,
+                    'internal_notes'      => $internalNotes !== '' ? $internalNotes : null,
+                    'reviewed_by'         => $reviewerId,
+                    'approved_student_id' => $approvedStudentId,
+                    'is_approved'         => $decision === 'approve' ? 1 : 0,
+                    'cor_token'           => $corToken,
+                    'clear_claim'         => $clearClaim ? 1 : 0,
+                    'clear_claim2'        => $clearClaim ? 1 : 0,
+                    'id'                  => $appId,
                 ]);
+
+                $histStmt = $pdo->prepare(
+                    'INSERT INTO application_status_history (application_id, old_status, new_status, changed_by, remarks)
+                     VALUES (:application_id, :old_status, :new_status, :changed_by, :remarks)'
+                );
+                $histStmt->execute([
+                    'application_id' => $appId,
+                    'old_status'     => $oldStatus,
+                    'new_status'     => $newStatus,
+                    'changed_by'     => $reviewerId,
+                    'remarks'        => $registrarRemarks !== '' ? utf8_sub($registrarRemarks, 0, 255) : "Status updated to {$newStatus}",
+                ]);
+
+                $notifTitle = "Application {$newStatus}";
+                $notifMsg = "Your application ({$application['reference_no']}) is now {$newStatus}."
+                    . ($registrarRemarks !== '' ? ' Open Application Tracking to view full registrar remarks.' : '');
+                $notifStmt = $pdo->prepare(
+                    'INSERT INTO notifications (user_id, application_id, title, message)
+                     VALUES (:user_id, :application_id, :title, :message)'
+                );
+                $notifStmt->execute([
+                    'user_id'        => (int)$application['user_id'],
+                    'application_id' => $appId,
+                    'title'          => utf8_sub($notifTitle, 0, 120),
+                    'message'        => utf8_sub($notifMsg, 0, 255),
+                ]);
+
+                $pdo->commit();
+
+                log_activity(
+                    $pdo,
+                    $decision === 'approve' ? 'APPROVE_APPLICATION' : 'REVIEW_APPLICATION',
+                    'application',
+                    $appId,
+                    "Updated {$application['reference_no']} from {$oldStatus} to {$newStatus}"
+                );
+
+                set_flash('success', "Application {$application['reference_no']} updated to {$newStatus}.");
+                header('Location: review_application.php?id=' . $appId);
+                exit;
+            } catch (Throwable $e) {
+                if ($pdo->inTransaction()) {
+                    $pdo->rollBack();
+                }
+                $errors[] = $e instanceof RuntimeException ? $e->getMessage() : 'Unable to process application review.';
             }
-
-            $updApp = $pdo->prepare(
-                'UPDATE applications
-                 SET status = :status,
-                     registrar_remarks = :registrar_remarks,
-                     internal_notes = :internal_notes,
-                     reviewed_by = :reviewed_by,
-                     reviewed_at = NOW(),
-                     approved_student_id = :approved_student_id
-                 WHERE id = :id'
-            );
-            $updApp->execute([
-                'status'              => $newStatus,
-                'registrar_remarks'   => $registrarRemarks !== '' ? $registrarRemarks : null,
-                'internal_notes'      => $internalNotes !== '' ? $internalNotes : null,
-                'reviewed_by'         => $reviewerId,
-                'approved_student_id' => $approvedStudentId,
-                'id'                  => $appId,
-            ]);
-
-            $histStmt = $pdo->prepare(
-                'INSERT INTO application_status_history (application_id, old_status, new_status, changed_by, remarks)
-                 VALUES (:application_id, :old_status, :new_status, :changed_by, :remarks)'
-            );
-            $histStmt->execute([
-                'application_id' => $appId,
-                'old_status'     => $oldStatus,
-                'new_status'     => $newStatus,
-                'changed_by'     => $reviewerId,
-                'remarks'        => $registrarRemarks !== '' ? substr($registrarRemarks, 0, 255) : "Status updated to {$newStatus}",
-            ]);
-
-            $notifTitle = "Application {$newStatus}";
-            $notifMsg = "Your application ({$application['reference_no']}) is now {$newStatus}."
-                . ($registrarRemarks !== '' ? ' Remarks: ' . $registrarRemarks : '');
-            $notifStmt = $pdo->prepare(
-                'INSERT INTO notifications (user_id, application_id, title, message)
-                 VALUES (:user_id, :application_id, :title, :message)'
-            );
-            $notifStmt->execute([
-                'user_id'        => (int)$application['user_id'],
-                'application_id' => $appId,
-                'title'          => substr($notifTitle, 0, 120),
-                'message'        => substr($notifMsg, 0, 255),
-            ]);
-
-            $pdo->commit();
-
-            log_activity(
-                $pdo,
-                $decision === 'approve' ? 'APPROVE_APPLICATION' : 'REVIEW_APPLICATION',
-                'application',
-                $appId,
-                "Updated {$application['reference_no']} from {$oldStatus} to {$newStatus}"
-            );
-
-            set_flash('success', "Application {$application['reference_no']} updated to {$newStatus}.");
-            header('Location: review_application.php?id=' . $appId);
-            exit;
-        } catch (Throwable $e) {
-            if ($pdo->inTransaction()) {
-                $pdo->rollBack();
-            }
-            $errors[] = $e instanceof RuntimeException ? $e->getMessage() : 'Unable to process application review.';
         }
-    }
     }
 }
 
@@ -327,6 +430,9 @@ $dStmt = $pdo->prepare(
 $dStmt->execute(['id' => $appId]);
 $documents = $dStmt->fetchAll();
 
+$missingRequiredDocs = find_unverified_required_documents($pdo, $appId, (string)$application['classification']);
+$canReview = !in_array($application['status'], ['Draft', 'Approved', 'Rejected'], true);
+
 render_header('Review Application', 'registrar_applications');
 ?>
 
@@ -337,12 +443,27 @@ render_header('Review Application', 'registrar_applications');
             <p class="subtitle">
                 Applicant: <strong><?= e($application['full_name']) ?></strong> (@<?= e($application['applicant_username']) ?>)
                 &middot; <?= e($application['classification']) ?>
+                <?php if (!empty($application['claimed_by'])): ?>
+                    &middot; Claimed by <strong><?= (int)$application['claimed_by'] === $reviewerId ? 'You' : e($application['claimer_name'] ?? 'Staff') ?></strong>
+                <?php endif; ?>
             </p>
         </div>
         <div class="header-actions">
             <span class="badge <?= e(app_status_badge_class($application['status'])) ?>" data-status="<?= e($application['status']) ?>">
                 <?= e($application['status']) ?>
             </span>
+            <?php if ($canReview): ?>
+                <form method="POST" action="review_application.php" class="inline-form">
+                    <input type="hidden" name="csrf_token" value="<?= e(csrf_token()) ?>">
+                    <input type="hidden" name="application_id" value="<?= (int)$appId ?>">
+                    <input type="hidden" name="form_type" value="claim_action">
+                    <?php if ((int)($application['claimed_by'] ?? 0) === $reviewerId): ?>
+                        <button type="submit" name="claim_act" value="release" class="btn btn-secondary btn-sm">Release</button>
+                    <?php else: ?>
+                        <button type="submit" name="claim_act" value="claim" class="btn btn-secondary btn-sm">Claim</button>
+                    <?php endif; ?>
+                </form>
+            <?php endif; ?>
             <a href="applications.php" class="btn btn-secondary btn-sm">&larr; Applications</a>
         </div>
     </div>
@@ -380,7 +501,7 @@ render_header('Review Application', 'registrar_applications');
         </div>
         <div class="review-item">
             <span class="review-label">Applicant / Official Student No.</span>
-            <strong><?= e($application['official_student_no'] ?: ($application['student_no'] ?: 'To be assigned on approval')) ?></strong>
+            <strong><?= e($application['official_student_no'] ?: ($application['student_no'] ?: 'To be assigned sequentially on approval')) ?></strong>
         </div>
         <?php if ($guardian): ?>
             <div class="review-item">
@@ -397,14 +518,20 @@ render_header('Review Application', 'registrar_applications');
     </div>
 </section>
 
-<?php if (!in_array($application['status'], ['Draft', 'Approved'], true)): ?>
+<?php if ($canReview): ?>
     <section class="card" style="margin-bottom:1.5rem;">
         <div class="card-header">
             <div>
                 <h2>Registrar Decision</h2>
-                <p class="subtitle">Approving creates or updates the official student record atomically.</p>
+                <p class="subtitle">Approving requires all required documents to be Verified and enrolls the student atomically.</p>
             </div>
         </div>
+
+        <?php if (!empty($missingRequiredDocs)): ?>
+            <div class="alert alert-error" style="margin-bottom:1rem;">
+                <strong>Required documents not yet verified:</strong> <?= e(implode(', ', $missingRequiredDocs)) ?>. Verify all required documents below before approving.
+            </div>
+        <?php endif; ?>
 
         <form method="POST" action="review_application.php" class="form-grid">
             <input type="hidden" name="csrf_token" value="<?= e(csrf_token()) ?>">
@@ -419,7 +546,7 @@ render_header('Review Application', 'registrar_applications');
                     maxlength="30"
                     autocomplete="off"
                     spellcheck="false"
-                    placeholder="Auto-generated if left blank"
+                    placeholder="Auto-generated (YYYY-00001) if blank"
                     value="<?= e($application['student_no'] ?? '') ?>"
                 >
             </div>

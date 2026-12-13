@@ -41,7 +41,42 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     } elseif (!$selectedApp) {
         $errors[] = 'Application not found or access denied.';
     } elseif (in_array($selectedApp['status'], ['Approved', 'Rejected'], true)) {
-        $errors[] = 'Documents cannot be uploaded for finalized applications.';
+        $errors[] = 'Documents cannot be modified for finalized applications.';
+    } elseif (($_POST['action'] ?? 'upload') === 'delete_document') {
+        $docId = filter_input(INPUT_POST, 'document_id', FILTER_VALIDATE_INT);
+        if (!$docId || $docId <= 0) {
+            $errors[] = 'Invalid document ID.';
+        } else {
+            $docStmt = $pdo->prepare(
+                'SELECT d.id, d.original_filename, d.stored_filename, d.verification_status
+                 FROM documents d
+                 INNER JOIN applications a ON d.application_id = a.id
+                 WHERE d.id = :doc_id AND d.application_id = :app_id AND a.user_id = :uid
+                 LIMIT 1'
+            );
+            $docStmt->execute([
+                'doc_id' => $docId,
+                'app_id' => (int)$selectedApp['id'],
+                'uid'    => $userId,
+            ]);
+            $docRow = $docStmt->fetch();
+
+            if (!$docRow) {
+                $errors[] = 'Document not found or access denied.';
+            } elseif ($docRow['verification_status'] === 'Verified') {
+                $errors[] = 'Verified documents cannot be removed.';
+            } else {
+                $pdo->prepare('DELETE FROM documents WHERE id = :id')->execute(['id' => $docId]);
+                $filePath = document_storage_dir() . DIRECTORY_SEPARATOR . basename((string)$docRow['stored_filename']);
+                if (is_file($filePath)) {
+                    @unlink($filePath);
+                }
+                log_activity($pdo, 'DELETE_DOCUMENT', 'document', $docId, "Removed '{$docRow['original_filename']}' from {$selectedApp['reference_no']}");
+                set_flash('success', 'Document removed.');
+                header('Location: requirements.php?app_id=' . (int)$selectedApp['id']);
+                exit;
+            }
+        }
     } else {
         $reqId = filter_input(INPUT_POST, 'requirement_id', FILTER_VALIDATE_INT);
         $reqId = ($reqId && $reqId > 0) ? $reqId : null;
@@ -51,6 +86,26 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         } else {
             $result = store_uploaded_document($pdo, $_FILES['document_file'], (int)$selectedApp['id'], $reqId, $userId);
             if ($result['ok']) {
+                // Clean up previous Pending/Rejected upload(s) for this same requirement
+                if ($reqId !== null) {
+                    $oldStmt = $pdo->prepare(
+                        "SELECT id, stored_filename FROM documents
+                         WHERE application_id = :app_id AND requirement_id = :req_id
+                           AND id != :new_id AND verification_status IN ('Pending', 'Rejected')"
+                    );
+                    $oldStmt->execute([
+                        'app_id' => (int)$selectedApp['id'],
+                        'req_id' => $reqId,
+                        'new_id' => (int)$result['doc_id'],
+                    ]);
+                    foreach ($oldStmt->fetchAll() as $oldDoc) {
+                        $pdo->prepare('DELETE FROM documents WHERE id = :id')->execute(['id' => (int)$oldDoc['id']]);
+                        $oldPath = document_storage_dir() . DIRECTORY_SEPARATOR . basename((string)$oldDoc['stored_filename']);
+                        if (is_file($oldPath)) {
+                            @unlink($oldPath);
+                        }
+                    }
+                }
                 set_flash('success', 'Document uploaded and queued for registrar verification.');
                 header('Location: requirements.php?app_id=' . (int)$selectedApp['id']);
                 exit;
@@ -190,8 +245,17 @@ render_header('My Requirements', 'student_requirements');
                                 <td class="actions-cell">
                                     <a href="../download_document.php?id=<?= (int)$doc['id'] ?>&amp;mode=preview" target="_blank" class="btn btn-secondary btn-sm">Preview</a>
                                     <a href="../download_document.php?id=<?= (int)$doc['id'] ?>" class="btn btn-edit btn-sm">Download</a>
-                                    <?php if (!in_array($selectedApp['status'], ['Approved', 'Rejected'], true) && $doc['requirement_id'] !== null && $doc['verification_status'] !== 'Verified'): ?>
-                                        <button type="button" class="btn btn-secondary btn-sm" data-replace-req="<?= (int)$doc['requirement_id'] ?>" data-replace-name="<?= e($doc['requirement_name'] ?? '') ?>">Replace</button>
+                                    <?php if (!in_array($selectedApp['status'], ['Approved', 'Rejected'], true) && $doc['verification_status'] !== 'Verified'): ?>
+                                        <?php if ($doc['requirement_id'] !== null): ?>
+                                            <button type="button" class="btn btn-secondary btn-sm" data-replace-req="<?= (int)$doc['requirement_id'] ?>" data-replace-name="<?= e($doc['requirement_name'] ?? '') ?>">Replace</button>
+                                        <?php endif; ?>
+                                        <form method="POST" action="requirements.php" class="inline-form" data-confirm="Remove <?= e($doc['original_filename']) ?>?">
+                                            <input type="hidden" name="csrf_token" value="<?= e(csrf_token()) ?>">
+                                            <input type="hidden" name="application_id" value="<?= (int)$selectedApp['id'] ?>">
+                                            <input type="hidden" name="action" value="delete_document">
+                                            <input type="hidden" name="document_id" value="<?= (int)$doc['id'] ?>">
+                                            <button type="submit" class="btn btn-danger btn-sm">Remove</button>
+                                        </form>
                                     <?php endif; ?>
                                 </td>
                             </tr>

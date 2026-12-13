@@ -23,16 +23,10 @@ $validationRules = [
     'require_student_no_for_returning'  => true,
 ];
 
-$activeTerm = ['label' => '2026-2027', 'semester' => '1st Semester'];
+$activeTerm = active_school_term($pdo);
+$periodStatus = is_registration_open($activeTerm);
 $requirements = [];
 try {
-    $termRow = $pdo->query(
-        'SELECT label, semester FROM school_years WHERE is_active = 1 ORDER BY id DESC LIMIT 1'
-    )->fetch();
-    if ($termRow) {
-        $activeTerm = $termRow;
-    }
-
     $requirements = $pdo->query(
         'SELECT id, code, name, description, applies_to, is_required
          FROM registration_requirements
@@ -75,6 +69,37 @@ if ($appId && $appId > 0) {
     $pStmt = $pdo->prepare('SELECT * FROM application_previous_schools WHERE application_id = :id LIMIT 1');
     $pStmt->execute(['id' => $appId]);
     $existingPrevSchool = $pStmt->fetch() ?: null;
+} else {
+    // B5: Enforce one open application per student per active term
+    $openStmt = $pdo->prepare(
+        "SELECT id, status FROM applications
+         WHERE user_id = :uid AND school_year = :sy AND semester = :sem
+           AND status IN ('Draft', 'Submitted', 'Under Review', 'Requires Correction')
+         ORDER BY id DESC LIMIT 1"
+    );
+    $openStmt->execute([
+        'uid' => $userId,
+        'sy'  => $activeTerm['label'],
+        'sem' => $activeTerm['semester'],
+    ]);
+    $openApp = $openStmt->fetch();
+    if ($openApp) {
+        if (in_array($openApp['status'], ['Draft', 'Requires Correction'], true)) {
+            set_flash('error', 'You already have an open application for this term. Continue or revise it here.');
+            header('Location: apply.php?id=' . (int)$openApp['id']);
+        } else {
+            set_flash('error', 'You already have a submitted application for this term.');
+            header('Location: track.php?id=' . (int)$openApp['id']);
+        }
+        exit;
+    }
+
+    // B4: Enforce registration period for new applications
+    if (!$periodStatus['open']) {
+        set_flash('error', $periodStatus['message']);
+        header('Location: dashboard.php');
+        exit;
+    }
 }
 
 $formData = [
@@ -82,7 +107,7 @@ $formData = [
     'student_no'            => $existingApp['student_no'] ?? '',
     'full_name'             => $existingApp['full_name'] ?? ($user['full_name'] ?? ''),
     'date_of_birth'         => $existingApp['date_of_birth'] ?? '',
-    'sex'                   => $existingApp['sex'] ?? 'Male',
+    'sex'                   => $existingApp['sex'] ?? '',
     'contact_no'            => $existingApp['contact_no'] ?? '',
     'email'                 => $existingApp['email'] ?? ($user['email'] ?? ''),
     'address'               => $existingApp['address'] ?? '',
@@ -100,6 +125,7 @@ $formData = [
     'prev_track_program'    => $existingPrevSchool['academic_track_or_program'] ?? '',
     'prev_year_graduated'   => $existingPrevSchool['year_graduated'] ?? '',
     'prev_gwa'              => $existingPrevSchool['gwa'] ?? '',
+    'privacy_consent'       => !empty($existingApp['privacy_consent_at']),
 ];
 
 $errors = [];
@@ -113,14 +139,60 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     $isSubmitting = ($submitAction === 'submit');
 
     foreach (array_keys($formData) as $field) {
-        $formData[$field] = trim((string)($_POST[$field] ?? ''));
+        if ($field === 'privacy_consent') {
+            $formData['privacy_consent'] = !empty($_POST['privacy_consent']);
+        } else {
+            $formData[$field] = trim((string)($_POST[$field] ?? ''));
+        }
     }
 
-    if ($formData['full_name'] === '' || strlen($formData['full_name']) > 100) {
+    // Lock new drafts/submissions to active term (B4)
+    if (!$existingApp) {
+        $formData['school_year'] = $activeTerm['label'];
+        $formData['semester'] = $activeTerm['semester'];
+    }
+
+    if ($isSubmitting && !$periodStatus['open'] && (!$existingApp || $existingApp['status'] !== 'Requires Correction')) {
+        $errors[] = $periodStatus['message'];
+    }
+    if ($formData['full_name'] === '' || utf8_len($formData['full_name']) > 100) {
         $errors[] = 'Full name is required (max 100 characters).';
     }
-    if (!filter_var($formData['email'], FILTER_VALIDATE_EMAIL) || strlen($formData['email']) > 100) {
+    if (!filter_var($formData['email'], FILTER_VALIDATE_EMAIL) || utf8_len($formData['email']) > 100) {
         $errors[] = 'Please provide a valid email address (max 100 characters).';
+    }
+    if (utf8_len($formData['student_no']) > 30) {
+        $errors[] = 'Student number must be at most 30 characters.';
+    }
+    if (utf8_len($formData['contact_no']) > 30) {
+        $errors[] = 'Contact number must be at most 30 characters.';
+    }
+    if (utf8_len($formData['address']) > 255) {
+        $errors[] = 'Address must be at most 255 characters.';
+    }
+    if (utf8_len($formData['guardian_name']) > 100) {
+        $errors[] = 'Guardian name must be at most 100 characters.';
+    }
+    if (utf8_len($formData['guardian_relationship']) > 50) {
+        $errors[] = 'Guardian relationship must be at most 50 characters.';
+    }
+    if (utf8_len($formData['guardian_contact']) > 30) {
+        $errors[] = 'Guardian contact number must be at most 30 characters.';
+    }
+    if (utf8_len($formData['guardian_address']) > 255) {
+        $errors[] = 'Guardian address must be at most 255 characters.';
+    }
+    if (utf8_len($formData['prev_school_name']) > 150) {
+        $errors[] = 'Previous school name must be at most 150 characters.';
+    }
+    if (utf8_len($formData['prev_grade_level']) > 50) {
+        $errors[] = 'Previous grade/year level must be at most 50 characters.';
+    }
+    if (utf8_len($formData['prev_track_program']) > 120) {
+        $errors[] = 'Track / strand / previous program must be at most 120 characters.';
+    }
+    if (utf8_len($formData['prev_year_graduated']) > 10) {
+        $errors[] = 'Year graduated must be at most 10 characters.';
     }
     if (!in_array($formData['classification'], $classifications, true)) {
         $errors[] = 'Invalid student classification.';
@@ -189,6 +261,9 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         if (empty($_POST['confirm_submit'])) {
             $errors[] = 'Please confirm that all entered information is accurate before submitting.';
         }
+        if (!$formData['privacy_consent']) {
+            $errors[] = 'Please agree to the WMSU privacy notice before submitting.';
+        }
     }
 
     if (empty($errors)) {
@@ -217,6 +292,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                          campus = :campus,
                          course_id = :course_id,
                          year_level = :year_level,
+                         privacy_consent_at = IF(:consent = 1, COALESCE(privacy_consent_at, NOW()), privacy_consent_at),
                          status = :status,
                          submitted_at = IF(:is_submit = 1, NOW(), submitted_at)
                      WHERE id = :id AND user_id = :user_id'
@@ -235,6 +311,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                     'campus'         => $formData['campus'],
                     'course_id'      => $selectedCourseId,
                     'year_level'     => (int)$yearLevel,
+                    'consent'        => $formData['privacy_consent'] ? 1 : 0,
                     'status'         => $newStatus,
                     'is_submit'      => $isSubmitting ? 1 : 0,
                     'id'             => $targetAppId,
@@ -246,11 +323,11 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                     'INSERT INTO applications
                         (reference_no, user_id, classification, student_no, full_name, date_of_birth, sex,
                          contact_no, email, address, school_year, semester, campus, course_id, year_level,
-                         status, submitted_at)
+                         privacy_consent_at, status, submitted_at)
                      VALUES
                         (:reference_no, :user_id, :classification, :student_no, :full_name, :date_of_birth, :sex,
                          :contact_no, :email, :address, :school_year, :semester, :campus, :course_id, :year_level,
-                         :status, IF(:is_submit = 1, NOW(), NULL))'
+                         IF(:consent = 1, NOW(), NULL), :status, IF(:is_submit = 1, NOW(), NULL))'
                 );
                 $insApp->execute([
                     'reference_no'   => $refNo,
@@ -268,6 +345,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                     'campus'         => $formData['campus'],
                     'course_id'      => $selectedCourseId,
                     'year_level'     => (int)$yearLevel,
+                    'consent'        => $formData['privacy_consent'] ? 1 : 0,
                     'status'         => $newStatus,
                     'is_submit'      => $isSubmitting ? 1 : 0,
                 ]);
@@ -339,6 +417,13 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                     'title'          => 'Application Submitted',
                     'message'        => "Your registration application ({$refNo}) has been submitted for review.",
                 ]);
+
+                notify_staff(
+                    $pdo,
+                    $targetAppId,
+                    'New Application Submitted',
+                    "{$formData['full_name']} submitted application {$refNo} ({$formData['classification']})."
+                );
             }
 
             $pdo->commit();
@@ -431,6 +516,7 @@ render_header('Online Registration', 'student_apply');
                 <div class="form-group">
                     <label for="sex">Sex</label>
                     <select id="sex" name="sex">
+                        <option value="">Select...</option>
                         <?php foreach ($sexOptions as $opt): ?>
                             <option value="<?= e($opt) ?>" <?= $opt === $formData['sex'] ? 'selected' : '' ?>><?= e($opt) ?></option>
                         <?php endforeach; ?>
@@ -465,15 +551,24 @@ render_header('Online Registration', 'student_apply');
                 </div>
                 <div class="form-group">
                     <label for="school_year">School Year</label>
-                    <input type="text" id="school_year" name="school_year" maxlength="9" value="<?= e($formData['school_year']) ?>" pattern="\d{4}-\d{4}" required>
+                    <input type="text" id="school_year" name="school_year" maxlength="9" value="<?= e($formData['school_year']) ?>" pattern="\d{4}-\d{4}" <?= !$existingApp ? 'readonly' : '' ?> required>
                 </div>
                 <div class="form-group">
                     <label for="semester">Semester</label>
-                    <select id="semester" name="semester" required>
-                        <?php foreach ($semesters as $sem): ?>
-                            <option value="<?= e($sem) ?>" <?= $sem === $formData['semester'] ? 'selected' : '' ?>><?= e($sem) ?></option>
-                        <?php endforeach; ?>
-                    </select>
+                    <?php if (!$existingApp): ?>
+                        <input type="hidden" name="semester" value="<?= e($formData['semester']) ?>">
+                        <select id="semester" disabled>
+                            <?php foreach ($semesters as $sem): ?>
+                                <option value="<?= e($sem) ?>" <?= $sem === $formData['semester'] ? 'selected' : '' ?>><?= e($sem) ?></option>
+                            <?php endforeach; ?>
+                        </select>
+                    <?php else: ?>
+                        <select id="semester" name="semester" required>
+                            <?php foreach ($semesters as $sem): ?>
+                                <option value="<?= e($sem) ?>" <?= $sem === $formData['semester'] ? 'selected' : '' ?>><?= e($sem) ?></option>
+                            <?php endforeach; ?>
+                        </select>
+                    <?php endif; ?>
                 </div>
                 <div class="form-group">
                     <label for="campus">WMSU Campus</label>
@@ -588,10 +683,9 @@ render_header('Online Registration', 'student_apply');
                 <span>I confirm that all information provided in this registration application is true and accurate.</span>
             </label>
 
-            <?php /* Privacy consent: checked in the browser by ui.js, only when "Submit Application" is pressed (not for Save Draft). No name attribute, so it is not sent or saved yet. */ ?>
             <div class="consent-box">
                 <label class="checkbox-row consent-row" for="privacy_consent">
-                    <input type="checkbox" id="privacy_consent" data-consent-required data-consent-for="submit" aria-describedby="privacy_consent_error">
+                    <input type="checkbox" id="privacy_consent" name="privacy_consent" value="1" <?= !empty($formData['privacy_consent']) ? 'checked' : '' ?> data-consent-required data-consent-for="submit" aria-describedby="privacy_consent_error">
                     <span>I agree that WMSU may collect and use my personal information and uploaded documents for my registration and enrollment, as explained in the <a href="../help.php#privacy" target="_blank" rel="noopener">privacy notice</a> (Data Privacy Act of 2012).</span>
                 </label>
                 <p class="consent-error" id="privacy_consent_error" data-consent-error hidden>Please tick the privacy box above before you submit. You can still Save Draft without it.</p>

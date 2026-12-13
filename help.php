@@ -95,7 +95,7 @@ render_header('Help & Guide', 'help');
         <h2 class="section-subtitle" id="problems-title">Common problems</h2>
         <details>
             <summary>"Invalid session token" when I press Submit or Save</summary>
-            <p>You were signed out because the page sat idle for about 24 minutes. Sign in again and repeat the step. On long forms, press Save Draft often.</p>
+            <p>You were signed out because the page sat idle for more than 2 hours. Sign in again and repeat the step. On long forms, press Save Draft often.</p>
         </details>
         <details>
             <summary>"Too many failed login attempts"</summary>
@@ -103,7 +103,7 @@ render_header('Help & Guide', 'help');
         </details>
         <details>
             <summary>I forgot my password</summary>
-            <p>There is no reset link yet. Visit or contact the Office of the University Registrar and ask a staff member to help you.</p>
+            <p>Use <a href="<?= e(base_path_prefix()) ?>forgot_password.php">Forgot password</a> on the Sign In page to submit a reset request, then contact the Office of the University Registrar for your one-time reset link.</p>
         </details>
         <details>
             <summary>My document upload failed</summary>

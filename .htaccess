@@ -1,0 +1,6 @@
+# Block direct web access to documentation, SQL files, and internal folders
+<FilesMatch "\.(md|sql|ps1|bak)$">
+    Require all denied
+</FilesMatch>
+
+RedirectMatch 404 ^/(\.git|\.agents|archive|migrations)/

@@ -13,8 +13,8 @@ if (-not (Test-Path $Destination)) {
 
 Write-Host "Syncing '$Source' -> '$Destination'..." -ForegroundColor Cyan
 
-# Exclude .git and this helper script; robocopy exit codes 0-7 indicate success.
-robocopy $Source $Destination /E /XD .git /XF sync-to-wsl.ps1 /NFL /NDL /NJH /NJS
+# Exclude .git, docs, SQL files, internal folders, db_config.php, and this helper script; robocopy exit codes 0-7 indicate success.
+robocopy $Source $Destination /E /XD .git .agents .claude archive migrations /XF sync-to-wsl.ps1 db_config.php *.sql *.md /NFL /NDL /NJH /NJS
 
 if ($LASTEXITCODE -lt 8) {
     Write-Host "Sync complete." -ForegroundColor Green
