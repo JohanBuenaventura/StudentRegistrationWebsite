@@ -25,6 +25,7 @@
     --radius: 10px;
     --radius-sm: 6px;
     --shadow: 0 1px 3px rgba(31, 26, 28, 0.07), 0 4px 12px rgba(31, 26, 28, 0.04);
+    --sidebar-width: 260px;
     --font-sans: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
 }
 
@@ -97,25 +98,71 @@ main:focus {
     border: 0;
 }
 
-/* Top Navigation */
-.topbar {
-    background: var(--surface);
-    border-top: 3px solid var(--primary);
-    border-bottom: 1px solid var(--border);
-    position: sticky;
-    top: 0;
-    z-index: 20;
+/* Sidebar Navigation & App Shell */
+.app-shell {
+    display: flex;
+    min-height: 100vh;
+    width: 100%;
 }
 
-.topbar-inner {
-    max-width: 1120px;
-    margin: 0 auto;
-    padding: 0.75rem 1.25rem;
+.sidebar {
+    width: var(--sidebar-width);
+    flex-shrink: 0;
+    position: sticky;
+    top: 0;
+    height: 100vh;
+    display: flex;
+    flex-direction: column;
+    background: var(--surface);
+    border-top: 3px solid var(--primary);
+    border-right: 1px solid var(--border);
+    z-index: 30;
+}
+
+.sidebar-header {
+    padding: 1.1rem 1rem 0.95rem;
+    border-bottom: 1px solid var(--border);
     display: flex;
     align-items: center;
     justify-content: space-between;
-    gap: 1rem;
-    flex-wrap: wrap;
+    gap: 0.5rem;
+}
+
+.sidebar-close {
+    display: none;
+    align-items: center;
+    justify-content: center;
+    width: 32px;
+    height: 32px;
+    border: 1px solid var(--border);
+    border-radius: var(--radius-sm);
+    background: var(--surface);
+    color: var(--text);
+    font-size: 1.25rem;
+    line-height: 1;
+    cursor: pointer;
+    flex-shrink: 0;
+}
+
+.sidebar-close:hover {
+    background: var(--primary-soft);
+    border-color: var(--primary);
+    color: var(--primary);
+}
+
+.mobile-header {
+    display: none;
+}
+
+.sidebar-backdrop {
+    position: fixed;
+    inset: 0;
+    background: rgba(31, 26, 28, 0.45);
+    z-index: 35;
+}
+
+.sidebar-backdrop[hidden] {
+    display: none;
 }
 
 .brand {
@@ -125,13 +172,15 @@ main:focus {
     text-decoration: none;
     color: var(--text);
     font-weight: 700;
-    font-size: 1rem;
+    font-size: 0.96rem;
+    min-width: 0;
 }
 
 .brand-mark {
     display: inline-flex;
     align-items: center;
     justify-content: center;
+    flex-shrink: 0;
     padding: 0 0.55rem;
     height: 34px;
     border-radius: 8px;
@@ -146,6 +195,7 @@ main:focus {
     display: flex;
     flex-direction: column;
     line-height: 1.15;
+    min-width: 0;
 }
 
 .brand-sub {
@@ -154,29 +204,26 @@ main:focus {
     color: var(--text-muted);
 }
 
-/* Holds the menu links and the signed-in user. On phones it becomes a drawer. */
-.nav-panel {
-    flex: 1 1 0;
-    min-width: 0;
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    gap: 0.75rem 1rem;
-}
-
 .nav-links {
-    flex: 0 1 auto;
-    min-width: 0;
+    flex: 1 1 auto;
+    overflow-y: auto;
     display: flex;
-    align-items: center;
-    justify-content: center;
-    flex-wrap: wrap;
-    gap: 0.2rem 0.35rem;
-    margin-inline: auto;
+    flex-direction: column;
+    gap: 0.15rem;
+    padding: 0.75rem 0.75rem 1rem;
 }
 
-.nav-user {
-    flex-shrink: 0;
+.nav-section-label {
+    font-size: 0.7rem;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.06em;
+    color: var(--text-muted);
+    padding: 0.85rem 0.75rem 0.3rem;
+}
+
+.nav-section-label:first-child {
+    padding-top: 0.2rem;
 }
 
 /* "Menu" button: only shown on small screens (see the 960px rule below) */
@@ -193,6 +240,7 @@ main:focus {
     font-size: 0.92rem;
     font-weight: 600;
     cursor: pointer;
+    flex-shrink: 0;
 }
 
 .nav-toggle:hover,
@@ -246,13 +294,32 @@ main:focus {
 }
 
 .nav-link {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.6rem;
     text-decoration: none;
     color: var(--text-muted);
     font-weight: 500;
-    font-size: 0.925rem;
-    padding: 0.45rem 0.85rem;
+    font-size: 0.91rem;
+    padding: 0.58rem 0.75rem;
     border-radius: var(--radius-sm);
-    transition: background-color 0.15s, color 0.15s;
+    border-left: 3px solid transparent;
+    transition: background-color 0.15s, color 0.15s, border-color 0.15s;
+}
+
+.nav-link-content {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.65rem;
+    min-width: 0;
+}
+
+.nav-icon {
+    width: 17px;
+    height: 17px;
+    flex-shrink: 0;
+    opacity: 0.82;
 }
 
 .nav-link:hover {
@@ -264,29 +331,85 @@ main:focus {
     background: var(--primary-soft);
     color: var(--primary);
     font-weight: 600;
+    border-left-color: var(--primary);
+}
+
+.nav-link:hover .nav-icon,
+.nav-link.active .nav-icon {
+    opacity: 1;
 }
 
 .nav-user {
+    padding: 0.9rem 0.95rem 1rem;
+    border-top: 1px solid var(--border);
+    background: var(--surface-muted);
+    display: flex;
+    flex-direction: column;
+    gap: 0.65rem;
+    flex-shrink: 0;
+}
+
+.user-card {
     display: flex;
     align-items: center;
     gap: 0.65rem;
+    min-width: 0;
 }
 
-.user-pill {
+.user-avatar {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 34px;
+    height: 34px;
+    border-radius: 999px;
+    background: var(--primary-soft);
+    color: var(--primary);
+    border: 1px solid #f1c3cb;
     font-size: 0.85rem;
-    color: var(--text-muted);
+    font-weight: 700;
+    flex-shrink: 0;
 }
 
-.user-pill small {
+.user-meta {
+    display: flex;
+    flex-direction: column;
+    min-width: 0;
+}
+
+.user-name {
+    font-size: 0.88rem;
+    font-weight: 600;
+    color: var(--text);
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+.user-role {
+    font-size: 0.76rem;
+    color: var(--text-muted);
     text-transform: capitalize;
 }
 
+.sidebar-logout-form {
+    margin: 0;
+}
+
 /* Main Layout */
+.app-content {
+    flex: 1 1 auto;
+    min-width: 0;
+    display: flex;
+    flex-direction: column;
+    min-height: 100vh;
+}
+
 .page-wrapper {
     width: 100%;
-    max-width: 1120px;
+    max-width: 1160px;
     margin: 1.75rem auto;
-    padding: 0 1.25rem;
+    padding: 0 1.5rem;
     flex: 1;
 }
 
@@ -1537,54 +1660,73 @@ table.has-bars td:last-child {
     gap: 0.5rem;
 }
 
-/* Phone and tablet menu: links fold into the "Menu" button (needs JavaScript;
-   without it the links simply wrap and stay visible). */
+/* Phone and tablet menu: sidebar slides in from the left (without JavaScript
+   it stacks above the content so links stay reachable). */
 @media (max-width: 960px) {
-    /* Without JavaScript: the menu gets its own full-width row and wraps */
-    .nav-panel {
-        flex-basis: 100%;
-        flex-wrap: wrap;
-        justify-content: center;
+    .app-shell {
+        flex-direction: column;
     }
 
-    .js .topbar-inner {
+    .sidebar {
+        position: static;
+        width: 100%;
+        height: auto;
+        border-right: 0;
+        border-bottom: 1px solid var(--border);
+    }
+
+    .app-content {
+        min-height: calc(100vh - 58px);
+    }
+
+    .page-wrapper {
+        margin: 1.25rem auto;
+        padding: 0 1rem;
+    }
+
+    .js .mobile-header {
+        display: flex;
+        align-items: center;
         justify-content: space-between;
+        gap: 0.75rem;
+        padding: 0.7rem 1rem;
+        background: var(--surface);
+        border-top: 3px solid var(--primary);
+        border-bottom: 1px solid var(--border);
+        position: sticky;
+        top: 0;
+        z-index: 25;
     }
 
     .js .nav-toggle {
         display: inline-flex;
     }
 
-    .js .nav-panel {
-        display: none;
-        flex-basis: 100%;
-        flex-direction: column;
-        align-items: stretch;
-        gap: 0.5rem;
-        padding-top: 0.75rem;
-        border-top: 1px solid var(--border);
+    .js .sidebar {
+        position: fixed;
+        top: 0;
+        left: 0;
+        bottom: 0;
+        width: min(280px, 85vw);
+        height: 100vh;
+        border-right: 1px solid var(--border);
+        border-bottom: 0;
+        z-index: 40;
+        transform: translateX(-100%);
+        transition: transform 0.2s ease, box-shadow 0.2s ease;
     }
 
-    .js .nav-panel.is-open {
-        display: flex;
+    .js .sidebar.is-open {
+        transform: translateX(0);
+        box-shadow: 0 16px 40px rgba(31, 26, 28, 0.24);
     }
 
-    .js .nav-links {
-        flex-direction: column;
-        align-items: stretch;
-        gap: 0.15rem;
-        margin-inline: 0;
+    .js .sidebar-close {
+        display: inline-flex;
     }
 
-    .js .nav-link {
-        padding: 0.7rem 0.85rem;
-        font-size: 1rem;
-    }
-
-    .js .nav-user {
-        justify-content: space-between;
-        padding: 0.75rem 0.85rem 0.25rem;
-        border-top: 1px solid var(--border);
+    body.nav-open {
+        overflow: hidden;
     }
 }
 
@@ -1596,14 +1738,14 @@ table.has-bars td:last-child {
 
 /* Small phones: a slightly smaller logo so it fits beside the "Menu" button */
 @media (max-width: 480px) {
-    .topbar-inner {
+    .mobile-header {
         padding: 0.65rem 1rem;
-        gap: 0.75rem;
+        gap: 0.5rem;
     }
 
     .brand {
         gap: 0.5rem;
-        font-size: 0.92rem;
+        font-size: 0.9rem;
     }
 
     .brand-mark {
@@ -1621,10 +1763,6 @@ table.has-bars td:last-child {
     .form-grid {
         grid-template-columns: 1fr;
     }
-
-    .topbar-inner {
-        justify-content: center;
-    }
 }
 
 @media print {
@@ -1633,6 +1771,17 @@ table.has-bars td:last-child {
         color: #000000;
     }
 
+    .app-shell {
+        display: block;
+    }
+
+    .app-content {
+        min-height: 0;
+    }
+
+    .sidebar,
+    .mobile-header,
+    .sidebar-backdrop,
     .topbar,
     .filter-bar,
     .header-actions,

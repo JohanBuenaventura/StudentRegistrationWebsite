@@ -29,18 +29,36 @@
         }
     });
 
-    // Phone menu: the "Menu" button opens and closes the links drawer.
+    // Phone & tablet sidebar drawer: the "Menu" button slides open #site-nav.
     var navToggle = document.querySelector('.nav-toggle');
     var navPanel = document.getElementById('site-nav');
+    var sidebarBackdrop = document.querySelector('[data-sidebar-backdrop]');
+    var sidebarClose = document.querySelector('.sidebar-close');
     if (navToggle && navPanel) {
         var setMenuOpen = function (open) {
             navPanel.classList.toggle('is-open', open);
             navToggle.setAttribute('aria-expanded', open ? 'true' : 'false');
+            document.body.classList.toggle('nav-open', open);
+            if (sidebarBackdrop) {
+                sidebarBackdrop.hidden = !open;
+            }
         };
         navToggle.addEventListener('click', function () {
             setMenuOpen(navToggle.getAttribute('aria-expanded') !== 'true');
         });
-        // Escape closes the menu and puts focus back on the button.
+        if (sidebarClose) {
+            sidebarClose.addEventListener('click', function () {
+                setMenuOpen(false);
+                navToggle.focus();
+            });
+        }
+        if (sidebarBackdrop) {
+            sidebarBackdrop.addEventListener('click', function () {
+                setMenuOpen(false);
+                navToggle.focus();
+            });
+        }
+        // Escape closes the drawer and puts focus back on the menu button.
         document.addEventListener('keydown', function (event) {
             if (event.key === 'Escape' && navToggle.getAttribute('aria-expanded') === 'true') {
                 setMenuOpen(false);
