@@ -1308,4 +1308,170 @@
             });
         });
     }
+
+    /*
+     * Pages for long lists. Every data table, and every list marked data-paginate (its direct
+     * children are the items), with more than 5 items gets "Rows per page" (5, 10, 15 ... 50),
+     * "Showing 11–20 of 37" and page buttons. The choice is remembered per list in this browser.
+     * Skipped: tables with data-no-paging (the audit log, paged by the server) and the report
+     * summaries (data-bars). All items stay on the page (and in print); only the view changes.
+     */
+    var PAGE_SIZES = [5, 10, 15, 20, 25, 30, 35, 40, 45, 50];
+    var DEFAULT_PAGE_SIZE = 10;
+
+    function readSavedPageSize(key) {
+        try {
+            var saved = parseInt(window.localStorage.getItem(key), 10);
+            return PAGE_SIZES.indexOf(saved) !== -1 ? saved : DEFAULT_PAGE_SIZE;
+        } catch (error) {
+            return DEFAULT_PAGE_SIZE;
+        }
+    }
+
+    function savePageSize(key, size) {
+        try {
+            window.localStorage.setItem(key, String(size));
+        } catch (error) { /* private window: just do not remember it */ }
+    }
+
+    function addPager(items, wrapper, listName, storageKey, itemWord) {
+        if (items.length <= PAGE_SIZES[0]) {
+            return;
+        }
+        var pageSize = readSavedPageSize(storageKey);
+        var page = 1;
+
+        var pager = document.createElement('nav');
+        pager.className = 'table-pager';
+        pager.setAttribute('aria-label', 'Pages of ' + listName);
+
+        var sizeLabel = document.createElement('label');
+        sizeLabel.className = 'pager-size';
+        sizeLabel.appendChild(document.createTextNode(itemWord + ' per page '));
+        var sizeSelect = document.createElement('select');
+        PAGE_SIZES.forEach(function (size) {
+            var option = document.createElement('option');
+            option.value = String(size);
+            option.textContent = String(size);
+            sizeSelect.appendChild(option);
+        });
+        sizeSelect.value = String(pageSize);
+        sizeLabel.appendChild(sizeSelect);
+
+        var info = document.createElement('p');
+        info.className = 'pager-info';
+        info.setAttribute('aria-live', 'polite');
+
+        var pages = document.createElement('div');
+        pages.className = 'pager-pages';
+
+        pager.appendChild(sizeLabel);
+        pager.appendChild(info);
+        pager.appendChild(pages);
+        wrapper.insertAdjacentElement('afterend', pager);
+
+        var draw;
+        var makeButton = function (text, targetPage, ariaLabel, isCurrent, disabled) {
+            var button = document.createElement('button');
+            button.type = 'button';
+            button.className = 'pager-btn' + (isCurrent ? ' is-current' : '');
+            button.textContent = text;
+            button.setAttribute('aria-label', ariaLabel);
+            if (isCurrent) {
+                button.setAttribute('aria-current', 'page');
+            }
+            button.disabled = !!disabled;
+            button.addEventListener('click', function () {
+                page = targetPage;
+                draw();
+                if (wrapper.getBoundingClientRect().top < 0) {
+                    wrapper.scrollIntoView({ block: 'start' });
+                }
+            });
+            return button;
+        };
+
+        // Page numbers to show: first, last and the ones next to the current page; gaps become "…".
+        var pageList = function (total) {
+            var list = [];
+            for (var n = 1; n <= total; n += 1) {
+                if (n === 1 || n === total || Math.abs(n - page) <= 1 || (page <= 3 && n <= 4) || (page >= total - 2 && n >= total - 3)) {
+                    list.push(n);
+                } else if (list[list.length - 1] !== '…') {
+                    list.push('…');
+                }
+            }
+            return list;
+        };
+
+        draw = function () {
+            var total = Math.max(1, Math.ceil(items.length / pageSize));
+            page = Math.min(Math.max(1, page), total);
+            var first = (page - 1) * pageSize;
+            var last = Math.min(first + pageSize, items.length);
+            items.forEach(function (item, index) {
+                item.classList.toggle('page-hidden', index < first || index >= last);
+            });
+            info.textContent = 'Showing ' + (first + 1) + '–' + last + ' of ' + items.length;
+
+            pages.textContent = '';
+            pages.appendChild(makeButton('‹ Prev', page - 1, 'Previous page', false, page === 1));
+            pageList(total).forEach(function (entry) {
+                if (entry === '…') {
+                    var gap = document.createElement('span');
+                    gap.className = 'pager-gap';
+                    gap.setAttribute('aria-hidden', 'true');
+                    gap.textContent = '…';
+                    pages.appendChild(gap);
+                } else {
+                    pages.appendChild(makeButton(String(entry), entry, 'Page ' + entry, entry === page, false));
+                }
+            });
+            pages.appendChild(makeButton('Next ›', page + 1, 'Next page', false, page === total));
+        };
+
+        sizeSelect.addEventListener('change', function () {
+            var firstShown = (page - 1) * pageSize; // keep the first visible item on screen
+            pageSize = parseInt(sizeSelect.value, 10) || DEFAULT_PAGE_SIZE;
+            savePageSize(storageKey, pageSize);
+            page = Math.floor(firstShown / pageSize) + 1;
+            draw();
+        });
+
+        draw();
+    }
+
+    function listNameFor(element) {
+        var heading = (element.closest('section, .card') || document).querySelector('h1, h2, h3');
+        return heading ? heading.textContent.trim() : 'this list';
+    }
+
+    document.querySelectorAll('table').forEach(function (table, index) {
+        if (table.hasAttribute('data-no-paging') || table.hasAttribute('data-bars') || !table.tBodies[0]) {
+            return;
+        }
+        var rows = Array.prototype.filter.call(table.tBodies[0].rows, function (row) {
+            // A single cell across the whole table is a "nothing here" message, not data.
+            return !(row.cells.length === 1 && row.cells[0].colSpan > 1);
+        });
+        addPager(rows, table.closest('.table-responsive') || table, listNameFor(table),
+            'wmsu-page-size:' + window.location.pathname + '#table' + index, 'Rows');
+    });
+
+    document.querySelectorAll('[data-paginate]').forEach(function (list, index) {
+        addPager(Array.prototype.slice.call(list.children), list, listNameFor(list),
+            'wmsu-page-size:' + window.location.pathname + '#list' + index, 'Items');
+    });
+
+    // A "Rows per page" box in a list paged by the server (audit log) reloads the list right away.
+    document.addEventListener('change', function (event) {
+        var select = event.target;
+        if (select instanceof HTMLSelectElement && select.hasAttribute('data-autosubmit') && select.form) {
+            if (typeof select.form.requestSubmit === 'function') {
+                select.form.requestSubmit();
+            } else {
+                select.form.submit();
+            }
+        }
+    });
 })();

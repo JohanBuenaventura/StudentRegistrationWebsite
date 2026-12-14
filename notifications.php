@@ -84,7 +84,7 @@ render_header('Notifications', 'notifications');
             <p>You have no notifications yet.</p>
         </div>
     <?php else: ?>
-        <div class="req-list">
+        <div class="req-list" data-paginate>
             <?php foreach ($notifications as $notif): ?>
                 <div class="req-item <?= !(int)$notif['is_read'] ? 'notif-unread' : '' ?>">
                     <div>

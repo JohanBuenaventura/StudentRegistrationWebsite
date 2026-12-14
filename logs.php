@@ -10,7 +10,12 @@ $toDate = trim($_GET['to_date'] ?? '');
 $userFilter = trim($_GET['user_id'] ?? '');
 $search = trim($_GET['q'] ?? '');
 $page = max(1, (int)($_GET['page'] ?? 1));
-$perPage = 50;
+// Rows per page: 5, 10, 15 ... 50 (chosen in the filter bar); anything else falls back to 50.
+$perPageOptions = range(5, 50, 5);
+$perPage = (int)($_GET['per_page'] ?? 50);
+if (!in_array($perPage, $perPageOptions, true)) {
+    $perPage = 50;
+}
 
 $availableActions = [
     'LOGIN_SUCCESS',
@@ -153,6 +158,7 @@ $filterQs = array_filter([
     'to_date'   => $toDate,
     'user_id'   => $userFilter,
     'q'         => $search,
+    'per_page'  => $perPage !== 50 ? (string)$perPage : '',
 ], static fn ($v) => $v !== '');
 $exportUrl = 'logs.php?' . http_build_query(array_merge($filterQs, ['export' => 'csv']));
 
@@ -220,6 +226,15 @@ render_header('Audit Logs', 'logs');
             <input type="search" id="q" name="q" placeholder="Search details, action, user..." value="<?= e($search) ?>">
         </div>
 
+        <div class="filter-field">
+            <label for="per_page" class="sr-only">Rows per page</label>
+            <select id="per_page" name="per_page" data-autosubmit>
+                <?php foreach ($perPageOptions as $size): ?>
+                    <option value="<?= (int)$size ?>" <?= $size === $perPage ? 'selected' : '' ?>><?= (int)$size ?> per page</option>
+                <?php endforeach; ?>
+            </select>
+        </div>
+
         <div class="filter-actions">
             <button type="submit" class="btn btn-primary btn-sm">Filter</button>
             <?php if (!empty($filterQs)): ?>
@@ -236,7 +251,7 @@ render_header('Audit Logs', 'logs');
         </div>
     <?php else: ?>
         <div class="table-responsive">
-            <table>
+            <table data-no-paging>
                 <thead>
                     <tr>
                         <th>Timestamp</th>
