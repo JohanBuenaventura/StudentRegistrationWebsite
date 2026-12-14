@@ -339,6 +339,21 @@ Use the **same browser** for the admin and student steps.
 | QF-04 | Registrar | Press **All**. | The status filter is removed; search and campus stay. | Real | | |
 | QF-05 | Registrar | Phone width. | The buttons wrap onto more lines, no sideways scrolling. | Look | | |
 
+## 27. Pages for long lists
+
+| ID | Who | Steps | Expected | Type | Desktop | Phone |
+|---|---|---|---|---|---|---|
+| PG-01 | Registrar | Applications (more than 10). | Under the table: "Rows per page 10", "Showing 1–10 of …", and ‹ Prev 1 2 … Next ›. | Look | | |
+| PG-02 | Registrar | Change "Rows per page" to 5, then 15, … 50. | The table shows that many rows; the choices go up by 5. | Real | | |
+| PG-03 | Registrar | Go to the last page. | "Showing 31–37 of 37" (for example); **Next** is greyed out. | Real | | |
+| PG-04 | Registrar | Pick 20, reload the page. | Still 20 (remembered in this browser). | Real | | |
+| PG-05 | Any | Students, Courses, Users, Settings, Dashboard, Requirements, Review, Track. | Each table with more than 5 rows has its own pager. Tables with 5 or fewer have none. | Look | | |
+| PG-06 | Any | Notifications with more than 5. | "Items per page" pager under the list. | Look | | |
+| PG-07 | Admin | Audit Logs → "per page" box → 15. | The page reloads with 15 events; Previous/Next keep 15 and the filters. | Real | | |
+| PG-08 | Any | Reports. | The summary tables with bars have no pager. | Look | | |
+| PG-09 | Any | Print a paged table (Ctrl+P). | All rows print; the pager does not. | Look | | |
+| PG-10 | Any | Phone width. | The pager stacks; no sideways scrolling. | Look | | |
+
 ## Known limits of version 1
 
 - Demo data lives only in the browser where it was made. For example, an announcement "posted" by the admin only shows for a student signed in **in the same browser**.
